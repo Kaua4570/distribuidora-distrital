@@ -2,25 +2,17 @@
 
 Antes de tudo, guarde uma cópia do site atual.
 
-## 1. Criar os três PINs no Firebase
+## 1. Criar o PIN do administrador no Firebase
 1. Abra https://console.firebase.google.com e entre no projeto `cardapio-digital-cafbe`.
-2. **Authentication** → **Começar** → **Método de login** → ative **E-mail/senha**.
-3. Aba **Users** → **Adicionar usuário**, três vezes. A senha é o PIN, com 6 números. **Os três PINs têm de ser diferentes**, porque é o PIN que define a área:
+2. **Authentication** → **Método de login** → **E-mail/senha** ligado, e deixe **ligada** a opção
+   "Permitir a criação (inscrição)" em Configurações → Ações do usuário.
+3. **Authentication** → **Usuários**: apague os usuários `cozinha@diskdourado.app` e
+   `entrega@diskdourado.app` (não são mais usados).
+4. Apague `admin@diskdourado.app` e toque em **Adicionar usuário** de novo:
+   e-mail `admin@diskdourado.app`, senha = o PIN do administrador (6 números).
 
-| E-mail | Quem usa |
-|---|---|
-| admin@diskdourado.app | Dono |
-| cozinha@diskdourado.app | Cozinha |
-| entrega@diskdourado.app | Entregadores |
-
-Não precisa que esses e-mails existam de verdade. Não use PINs como 123456.
-
-4. Deixe **ligada** a criação de contas (Authentication → Configurações → Ações do usuário →
-   "Permitir a criação (inscrição)"). É ela que deixa o administrador criar PINs pelo painel.
-   Estranhos podem até criar uma conta, mas sem usuário cadastrado no painel ela não acessa nada.
-
-Depois disso, novos PINs (entregadores, cozinha, outros administradores) são criados no próprio
-painel: **Ajustes → Usuários e PINs**. Não repita PINs.
+Os PINs da cozinha (até 2) e da entrega (até 2) são criados no painel:
+**Ajustes → Usuários e PINs**. Não repita PINs.
 
 ## 2. Enviar os arquivos
 Envie **todos** os arquivos desta pasta para a hospedagem.

@@ -7,8 +7,8 @@ service cloud.firestore {
     function funcaoDe() { return get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.funcao; }
     function tem(f) { return request.auth != null && exists(/databases/$(database)/documents/usuarios/$(request.auth.uid)) && funcaoDe() == f; }
     function admin()   { return usuario('admin@diskdourado.app') || tem('admin'); }
-    function cozinha() { return usuario('cozinha@diskdourado.app') || tem('cozinha'); }
-    function entrega() { return usuario('entrega@diskdourado.app') || tem('entrega'); }
+    function cozinha() { return tem('cozinha'); }
+    function entrega() { return tem('entrega'); }
     function mudou()   { return request.resource.data.diff(resource.data).affectedKeys(); }
 
     match /usuarios/{uid} {

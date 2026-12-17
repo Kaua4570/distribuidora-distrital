@@ -12,8 +12,8 @@ export const FUNCOES = {
   entrega: { nome: "Entrega",       pagina: "entrega.html" }
 };
 export const emailDoPin = pin => `p${pin}@diskdourado.app`;
-// contas fixas criadas na instalação (continuam valendo)
-const FIXAS = { "admin@diskdourado.app": "admin", "cozinha@diskdourado.app": "cozinha", "entrega@diskdourado.app": "entrega" };
+// conta do administrador, criada na instalação com o PIN dele como senha
+const FIXAS = { "admin@diskdourado.app": "admin" }; // só o administrador é fixo; o resto é criado no painel
 const PIN_ERRADO = ["auth/invalid-credential", "auth/wrong-password", "auth/user-not-found", "auth/invalid-login-credentials"];
 const ERROS = {
   "auth/too-many-requests": "Muitas tentativas. Espere alguns minutos.",

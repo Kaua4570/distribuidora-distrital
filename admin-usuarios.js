@@ -8,6 +8,7 @@ import { FUNCOES, emailDoPin } from "./acesso.js";
 import { esc } from "./entrega.js";
 
 const el = id => document.getElementById(id);
+const LIMITES = { entrega: 2, cozinha: 2 };
 let usuarios = [];
 let secundario; // segundo app: criar a conta não derruba o login do administrador
 
@@ -18,7 +19,7 @@ export function iniciarUsuarios(avisar){
     el("lista-usuarios").innerHTML = usuarios.map(u => `
       <div class="cliente-linha"><div><strong>${esc(u.nome)}</strong><span>${esc(FUNCOES[u.funcao]?.nome || u.funcao)}</span></div>
         <button type="button" class="btn btn-danger btn-sm" data-remover="${esc(u.id)}">Remover</button></div>`).join("")
-      || `<p class="lista-vazia">Nenhum usuário criado ainda. Os 3 PINs criados na instalação continuam valendo.</p>`;
+      || `<p class="lista-vazia">Nenhum usuário criado ainda.</p>`;
   }, e => console.error(e));
 
   el("lista-usuarios").addEventListener("click", async e => {
@@ -32,6 +33,9 @@ export function iniciarUsuarios(avisar){
   el("btn-criar-usuario").addEventListener("click", async () => {
     const nome = el("usr-nome").value.trim(), funcao = el("usr-funcao").value, pin = el("usr-pin").value.trim();
     if (!nome) return avisar("Digite o nome.", true);
+    if (!LIMITES[funcao]) return avisar("Área inválida.", true);
+    if (usuarios.filter(u => u.funcao === funcao).length >= LIMITES[funcao])
+      return avisar(`Já existem ${LIMITES[funcao]} PINs de ${FUNCOES[funcao].nome}. Remova um para criar outro.`, true);
     if (!/^\d{6}$/.test(pin)) return avisar("O PIN precisa ter 6 números.", true);
     const email = emailDoPin(pin);
     if (usuarios.some(u => u.email === email)) return avisar("Esse PIN já está em uso. Escolha outro.", true);
