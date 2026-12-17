@@ -37,7 +37,8 @@ export const hora = p => (p.criadoEm?.toDate?.() || new Date()).toLocaleTimeStri
 // desenhar recebe os pedidos (mais antigos primeiro); novos devolve os ids que devem tocar o alerta
 export function iniciar(funcao, desenhar, novos){
   el("btn-sair").addEventListener("click", sair);
-  exigirAcesso([funcao, "admin"], () => {
+  // o administrador só vê esta tela se abrir pelo botão do painel (?ver=1); com o PIN dele a entrada leva ao painel
+  exigirAcesso(location.search.includes("ver=1") ? [funcao, "admin"] : [funcao], () => {
     window.meuId = auth.currentUser?.uid;
     el("app").hidden = false;
     let conhecidos = null;

@@ -19,6 +19,7 @@ let categorias = [];   // [{id, nome, ordem}]
 let produtos   = [];   // [{id, nome, categoriaId, preco, volume, imagemUrl, disponivel, ordem}]
 let carrinho   = {};   // { chave: { produto, qtd, preco, nome } }
 let termoBusca = "";
+let catBusca = null;   // categoria escolhida na tela Buscar
 let whatsappLoja = WHATSAPP_LOJA_PADRAO;
 
 // ---------------- Elementos ----------------
@@ -57,7 +58,8 @@ function abrirDrawer(id){
 function irPara(tela){
   document.body.dataset.tela = tela;
   document.querySelectorAll("[data-ir]").forEach(b => b.classList.toggle("ativa", b.dataset.ir === tela));
-  if (tela !== "buscar" && termoBusca){ termoBusca = elBusca.value = ""; renderProdutos(); }
+  if (tela !== "buscar"){ termoBusca = elBusca.value = ""; catBusca = null; }
+  renderProdutos();
   if (tela === "buscar") elBusca.focus();
   window.scrollTo(0, 0);
 }
@@ -178,6 +180,14 @@ function renderProdutos(){
   }
 
   const busca = normalizar(termoBusca);
+  // na tela Buscar a lista só aparece depois de digitar ou escolher uma categoria
+  const naBusca = document.body.dataset.tela === "buscar";
+  const aguardando = naBusca && !busca && !catBusca;
+  document.getElementById("busca-dica").hidden = !aguardando;
+  document.getElementById("busca-cats").innerHTML = categorias
+    .filter(c => produtos.some(p => p.categoriaId === c.id && p.visivel !== false))
+    .map(c => `<button type="button" data-busca-cat="${esc(c.id)}" class="${c.id === catBusca ? "ativa" : ""}">${esc(c.nome)}</button>`).join("");
+  if (aguardando){ elCategoriasBox.innerHTML = ""; return; }
   let htmlFinal = "";
   let totalVisiveis = 0;
 
@@ -186,6 +196,7 @@ function renderProdutos(){
       .filter(p => p.categoriaId === cat.id)
       .filter(p => p.visivel !== false)
       .filter(p => !busca || normalizar(p.nome).includes(busca))
+      .filter(p => !naBusca || !catBusca || p.categoriaId === catBusca)
       .sort((a,b) => (a.ordem||0) - (b.ordem||0));
 
     if (itensCategoria.length === 0) return;
@@ -410,6 +421,13 @@ document.getElementById("btn-ir-checkout").addEventListener("click", () => {
 // ============================================================
 // BUSCA
 // ============================================================
+document.getElementById("busca-cats").addEventListener("click", (e) => {
+  const id = e.target.closest("[data-busca-cat]")?.dataset.buscaCat;
+  if (!id) return;
+  catBusca = catBusca === id ? null : id;
+  renderProdutos();
+});
+
 elBusca.addEventListener("input", (e) => {
   termoBusca = e.target.value;
   renderProdutos();

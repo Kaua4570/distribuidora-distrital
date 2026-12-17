@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#121212">
+<title>Disk Dourado — Equipe</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="stylesheet" href="equipe.css">
+</head>
+<body class="equipe">
+<section class="pin-tela" id="tela-login" hidden></section>
+<script type="module">
+  import { exigirAcesso, FUNCOES } from "./acesso.js";
+  // um só endereço para a equipe: o PIN decide a área
+  exigirAcesso(Object.keys(FUNCOES), funcao => location.replace(FUNCOES[funcao].pagina));
+</script>
+</body>
+</html>

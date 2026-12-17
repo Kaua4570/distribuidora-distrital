@@ -95,3 +95,10 @@ body.cliente.com-sacola{ padding-bottom:calc(var(--barra) + 86px); }
 
 /* só os círculos com foto ficam; a fileira de botões embaixo foi removida */
 .cliente .cat-nav{ display:none !important; }
+
+/* tela Buscar: caixa, categorias em botões e dica, como no site da açaiteria */
+.cliente .busca-cats.so-busca{ display:none; }
+.cliente[data-tela="buscar"] .busca-cats{ display:flex; flex-wrap:wrap; gap:10px; max-width:720px; margin:14px auto 0; padding:0 16px; }
+.busca-cats button{ padding:12px 18px; border-radius:999px; border:1px solid var(--border-subtle); background:var(--bg-elevated); color:var(--text); font:inherit; font-weight:700; }
+.busca-cats button.ativa{ background:var(--gold); border-color:var(--gold); color:#171204; }
+.busca-dica{ max-width:720px; margin:48px auto; padding:0 16px; text-align:center; color:var(--text-muted); font-size:1.05rem; }

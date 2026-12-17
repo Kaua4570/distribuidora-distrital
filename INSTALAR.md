@@ -2,6 +2,9 @@
 
 Antes de tudo, guarde uma cópia do site atual.
 
+## Endereço único da equipe
+Todos entram por **painel.html** (ex.: seusite.github.io/Card-pio/painel.html). Digitou o PIN, o site abre a área certa: administrador, cozinha ou entrega.
+
 ## 1. Criar o PIN do administrador no Firebase
 1. Abra https://console.firebase.google.com e entre no projeto `cardapio-digital-cafbe`.
 2. **Authentication** → **Método de login** → **E-mail/senha** ligado, e deixe **ligada** a opção
