@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Disk Dourado — Painel do Dono</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f0f1f0">
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="admin.css">
+<link rel="stylesheet" href="equipe.css">
+</head>
+<body class="dono">
+
+<!-- ===================== TELA DE LOGIN ===================== -->
+<section class="pin-tela" id="tela-login" hidden></section>
+
+<!-- ===================== PAINEL ADMIN ===================== -->
+<div id="app-admin" style="display:none">
+
+  <header class="admin-header">
+    <h1 id="titulo-aba">Pedidos</h1>
+    <button type="button" class="botao-loja" id="btn-loja">⏻ Loja</button>
+  </header>
+
+  <main class="admin-corpo">
+
+    <section class="admin-aba ativa" id="aba-comandas">
+      <a class="btn btn-ghost btn-sm resumo-zap" id="resumo-zap" target="_blank" rel="noopener">Resumo do dia no WhatsApp</a>
+      <div class="metricas" id="metricas-hoje"></div>
+      <div class="filtros" id="filtros-pedidos"></div>
+      <div id="pedidos-vazio" class="lista-vazia" style="display:none">Nenhum pedido nesta lista.</div>
+      <div class="pedidos-grid" id="pedidos-grid"></div>
+    </section>
+
+    <section class="admin-aba" id="aba-relatorio">
+      <div class="segmentos" id="periodos">
+        <button type="button" data-periodo="0" class="ativa">Hoje</button>
+        <button type="button" data-periodo="1">Ontem</button>
+        <button type="button" data-periodo="7">7 dias</button>
+        <button type="button" data-periodo="30">30 dias</button>
+      </div>
+      <div class="form-grid">
+        <div class="campo"><label for="rel-de">De</label><input type="date" id="rel-de"></div>
+        <div class="campo"><label for="rel-ate">Até</label><input type="date" id="rel-ate"></div>
+      </div>
+      <div id="relatorio-corpo"></div>
+    </section>
+
+    <section class="admin-aba" id="aba-entregas">
+      <div class="painel">
+        <div class="rota-topo">
+          <h2>🛵 Minha Rota</h2>
+          <button class="btn btn-gold" id="rota-mais" aria-label="Adicionar pedido">+</button>
+        </div>
+        <form id="form-rota" class="rota-form" style="display:none">
+          <input type="text" id="rota-numero" inputmode="numeric" placeholder="Número do pedido (ex: 427)">
+          <button type="submit" class="btn btn-gold btn-sm">Adicionar à rota</button>
+        </form>
+        <div class="rota-taxas" id="rota-taxas"></div>
+        <div class="pedidos-grid" id="rota-lista"></div>
+      </div>
+      <div class="painel">
+        <h2>Como cobrar a entrega</h2>
+        <div class="campo">
+          <label for="config-loja-loc">Localização da loja (latitude, longitude)</label>
+          <input type="text" id="config-loja-loc" placeholder="-16.68690, -49.26480">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-loja-gps" style="margin-top:8px">📍 Usar minha localização atual (estando na loja)</button>
+        </div>
+        <div class="campo">
+          <label for="config-faixas">Taxas por distância (uma por linha: até km = preço)</label>
+          <textarea id="config-faixas" placeholder="2 = 5,00&#10;5 = 8,00&#10;10 = 12,00"></textarea>
+        </div>
+        <div class="campo">
+          <label for="config-maxkm">Limite de distância da entrega (km)</label>
+          <input type="number" id="config-maxkm" step="0.1" min="0" placeholder="Ex: 4 (vazio = sem limite)">
+        </div>
+        <div class="campo">
+          <label for="config-pedido-minimo">Pedido mínimo para entrega (R$)</label>
+          <input type="number" id="config-pedido-minimo" step="0.01" min="0" placeholder="Ex: 20 (vazio = sem mínimo)">
+        </div>
+        <div class="campo">
+          <label for="config-minima">Taxa mínima de entrega (R$)</label>
+          <input type="number" id="config-minima" step="0.01" min="0">
+        </div>
+        <div class="campo">
+          <label for="config-taxa-zero">Taxa de entrega zero</label>
+          <select id="config-taxa-zero"><option value="false">Desligada</option><option value="true">Ligada</option></select>
+        </div>
+        <button class="btn btn-gold btn-sm" id="btn-salvar-entrega">Salvar entrega</button>
+      </div>
+
+    </section>
+
+    <section class="admin-aba" id="aba-produtos">
+      <div class="painel">
+        <h2>Categorias</h2>
+        <p style="font-size:0.8rem; color:var(--text-muted); margin-top:-8px">Arraste pelo ícone ⠿ para mudar a ordem em que as categorias aparecem no cardápio.</p>
+        <div id="lista-categorias-chips" style="margin-bottom:14px"></div>
+        <form id="form-categoria" style="display:flex; gap:10px">
+          <input type="text" id="nova-categoria" placeholder="Nome da nova categoria (ex: Tabacaria)" style="flex:1; background:var(--bg-input); border:1px solid var(--border-subtle); color:var(--text); padding:11px 13px; border-radius:10px;">
+          <button type="submit" class="btn btn-outline btn-sm">Adicionar</button>
+        </form>
+      </div>
+
+      <button type="button" class="btn btn-gold btn-block" id="btn-novo-item">＋ Novo item</button>
+      <div id="caixa-form-produto" hidden>
+      <div class="painel">
+        <h2 id="titulo-form-produto">Novo produto</h2>
+        <form id="form-produto">
+          <input type="hidden" id="produto-id">
+          <div class="form-grid">
+            <div class="campo campo-full">
+              <label for="produto-nome">Nome do produto*</label>
+              <input type="text" id="produto-nome" required placeholder="Ex: Skol Lata 350ml">
+            </div>
+            <div class="campo">
+              <label for="produto-categoria">Categoria*</label>
+              <select id="produto-categoria" required></select>
+            </div>
+            <div class="campo">
+              <label for="produto-preco">Preço (R$)*</label>
+              <input type="number" id="produto-preco" step="0.01" min="0" required placeholder="0,00">
+            </div>
+            <div class="campo campo-full">
+              <label for="produto-volume">Volume / descrição curta</label>
+              <input type="text" id="produto-volume" placeholder="Ex: 350ml, Long Neck, Pacote c/ 6un.">
+            </div>
+            <div class="campo campo-full">
+              <label>Foto do produto</label>
+              <label class="upload-foto" for="produto-foto">
+                <img id="preview-foto" class="upload-foto-preview" src="" style="display:none">
+                <span class="upload-foto-texto" id="texto-upload">Toque para escolher uma imagem</span>
+              </label>
+              <input type="file" id="produto-foto" accept="image/*" style="display:none">
+            </div>
+            <div class="campo">
+              <label for="produto-disponivel">Disponibilidade</label>
+              <select id="produto-disponivel">
+                <option value="true">Disponível</option>
+                <option value="false">Esgotado</option>
+              </select>
+            </div>
+            <div class="campo">
+              <label for="produto-popup">Pop-up de opções (copo e gelo)</label>
+              <select id="produto-popup">
+                <option value="false">Não abrir</option>
+                <option value="true">Abrir pop-up</option>
+                <option value="copao">Montar copão ao lado do card</option>
+              </select>
+            </div>
+            <div class="campo campo-full">
+              <label for="copao-gelos">Copão: sabores de gelo (um por linha)</label>
+              <textarea id="copao-gelos" rows="6" placeholder="Coco&#10;Maracujá"></textarea>
+            </div>
+            <div class="campo campo-full">
+              <label for="copao-bebidas">Copão: valor e bebidas (valor: bebida; bebida)</label>
+              <textarea id="copao-bebidas" rows="5"></textarea>
+            </div>
+            <div class="campo campo-full">
+              <label for="copao-energeticos">Copão: troca de energético (nome = valor a mais)</label>
+              <textarea id="copao-energeticos" rows="2"></textarea>
+            </div>
+            <div class="campo campo-full">
+              <label for="produto-opcoes">Valores do pop-up (separados por ponto e vírgula)</label>
+              <input type="text" id="produto-opcoes" value="10; 15; 20; 25">
+            </div>
+          </div>
+          <div style="display:flex; gap:10px; margin-top:6px">
+            <button type="submit" class="btn btn-gold" id="btn-salvar-produto">Salvar produto</button>
+            <button type="button" class="btn btn-ghost" id="btn-cancelar-edicao" style="display:none">Cancelar edição</button>
+          </div>
+        </form>
+      </div>
+
+      </div>
+      <div class="painel">
+        <h2>Produtos cadastrados</h2>
+        <p style="font-size:0.8rem; color:var(--text-muted); margin-top:-8px">
+          Arraste pelo ícone <strong>⠿</strong> para reordenar os produtos dentro de cada categoria,
+          ou arraste o cabeçalho da categoria para mudar a ordem das seções no cardápio.
+        </p>
+        <div class="campo" style="max-width:320px">
+          <input type="text" id="filtro-produtos-admin" placeholder="Buscar produto...">
+        </div>
+        <div id="lista-organizar-produtos"></div>
+        <div id="produtos-vazio" class="lista-vazia" style="display:none">Nenhum produto cadastrado ainda.</div>
+      </div>
+    </section>
+
+    <section class="admin-aba" id="aba-clientes">
+      <div class="metricas" id="metricas-clientes"></div>
+      <div class="painel">
+        <div class="campo"><input type="text" id="busca-cliente" placeholder="Nome ou celular"></div>
+        <div class="segmentos" id="ordem-clientes">
+          <button type="button" data-ordem="ultimo" class="ativa">Recentes</button>
+          <button type="button" data-ordem="gasto">Maior gasto</button>
+          <button type="button" data-ordem="qtd">Mais pedidos</button>
+        </div>
+        <div id="lista-clientes"></div>
+      </div>
+    </section>
+
+    <section class="admin-aba" id="aba-config">
+      <details class="ajuste"><summary><strong>Loja</strong><span>Status e WhatsApp</span></summary>
+      <div class="painel">
+        <h2>Loja</h2>
+        <div class="config-linha">
+          <div class="config-linha-texto">
+            <strong>Status da loja</strong>
+            <span>Quando fechada, os clientes veem o aviso no cardápio</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggle-loja-aberta" checked>
+            <span class="switch-trilho"></span>
+          </label>
+        </div>
+        <div class="campo" style="margin-top:16px">
+          <label for="config-whatsapp">Número de WhatsApp da loja</label>
+          <input type="text" id="config-whatsapp" placeholder="Ex: 5511999999999 (DDI+DDD+número, só números)">
+        </div>
+        <button class="btn btn-gold btn-sm" id="btn-salvar-config" style="margin-top:6px">Salvar configurações</button>
+      </div>
+
+      </details>
+      <details class="ajuste"><summary><strong>Pagamentos</strong><span>Chave Pix</span></summary>
+      <div class="painel">
+        <div class="campo">
+          <label for="config-pix">Chave Pix da loja</label>
+          <input type="text" id="config-pix" placeholder="Telefone, e-mail, CPF ou chave aleatória">
+        </div>
+        <button class="btn btn-gold btn-sm" id="btn-salvar-pix">Salvar Pix</button>
+      </div>
+      </details>
+      <details class="ajuste"><summary><strong>Dados e backup</strong><span>Importar do sistema antigo</span></summary>
+      <div class="painel">
+        <h2>Importar backup do sistema antigo</h2>
+        <p style="font-size:0.82rem; color:var(--text-muted); margin-top:-8px">
+          Selecione o arquivo <code>.json</code> de backup exportado do seu sistema anterior.
+          As categorias e produtos (com fotos) serão importados para o Firebase automaticamente.
+          Pode importar mais de uma vez sem duplicar — produtos e categorias já existentes são atualizados.
+        </p>
+        <input type="file" id="arquivo-backup" accept="application/json" style="margin:10px 0">
+        <br>
+        <button class="btn btn-gold btn-sm" id="btn-importar-backup">Importar arquivo</button>
+        <div id="progresso-importacao" style="margin-top:14px; display:none">
+          <div style="background:var(--bg-input); border-radius:8px; height:10px; overflow:hidden">
+            <div id="barra-importacao" style="background:linear-gradient(135deg,var(--gold-bright),var(--gold)); height:100%; width:0%; transition:width .2s"></div>
+          </div>
+          <div id="texto-importacao" style="font-size:0.8rem; color:var(--text-muted); margin-top:6px">Preparando...</div>
+        </div>
+      </div>
+
+      </details>
+      <a class="btn btn-ghost btn-block" href="cozinha.html">🍳 Abrir tela da cozinha</a>
+      <a class="btn btn-ghost btn-block" href="entrega.html">🛵 Abrir tela de entrega</a>
+      <button type="button" class="btn btn-ghost btn-block" id="btn-trocar-pin">Trocar meu PIN</button>
+      <a class="btn btn-ghost btn-block" href="index.html" target="_blank">Ver o site</a>
+      <button class="btn btn-danger btn-block" id="btn-sair">Sair do painel</button>
+    </section>
+
+  </main>
+
+  <nav class="admin-tabs">
+    <button class="admin-tab ativa" data-aba="comandas" data-titulo="Pedidos"><i>🧾</i>Pedidos <span id="badge-pendentes"></span></button>
+    <button class="admin-tab" data-aba="relatorio" data-titulo="Relatório"><i>📊</i>Relatório</button>
+    <button class="admin-tab" data-aba="entregas" data-titulo="Entregas"><i>🛵</i>Entregas</button>
+    <button class="admin-tab" data-aba="produtos" data-titulo="Cardápio"><i>📋</i>Cardápio</button>
+    <button class="admin-tab" data-aba="clientes" data-titulo="Clientes"><i>👤</i>Clientes</button>
+    <button class="admin-tab" data-aba="config" data-titulo="Ajustes"><i>⚙️</i>Ajustes</button>
+  </nav>
+</div>
+
+<div class="modal-fundo" id="modal-pedido" hidden><div class="modal" role="dialog" aria-modal="true"></div></div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module" src="admin.js"></script>
+</body>
+</html>

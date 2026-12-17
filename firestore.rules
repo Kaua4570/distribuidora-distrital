@@ -1,0 +1,49 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function usuario(email) { return request.auth != null && request.auth.token.email == email; }
+    function admin()   { return usuario('admin@diskdourado.app'); }
+    function cozinha() { return usuario('cozinha@diskdourado.app'); }
+    function entrega() { return usuario('entrega@diskdourado.app'); }
+    function mudou()   { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    match /produtos/{id}   { allow read: if true; allow write: if admin(); }
+    match /categorias/{id} { allow read: if true; allow write: if admin(); }
+
+    match /config/loja {
+      allow read: if true;
+      allow write: if admin();
+      // o cliente só pode registrar o número do pedido
+      allow create: if request.resource.data.keys().hasOnly(['numerosUsados']);
+      allow update: if mudou().hasOnly(['numerosUsados'])
+                    && request.resource.data.numerosUsados is list
+                    && request.resource.data.numerosUsados.size() <= 200;
+    }
+
+    match /pedidos/{id} {
+      allow get: if true;                               // cliente acompanha o próprio pedido
+      allow list: if admin() || cozinha() || entrega(); // lista de clientes só para a equipe
+      allow delete: if admin();
+
+      allow create: if request.resource.data.status == 'Pendente'
+        && request.resource.data.keys().hasOnly(['cliente','telefone','tipoEntrega','endereco','localizacao',
+             'bairro','distanciaKm','taxaEntrega','pagamento','troco','observacoes','itens','total',
+             'status','criadoEm','numeroPedido'])
+        && request.resource.data.cliente is string && request.resource.data.cliente.size() <= 100
+        && request.resource.data.observacoes.size() <= 1000
+        && request.resource.data.itens is list && request.resource.data.itens.size() > 0
+        && request.resource.data.itens.size() <= 100
+        && request.resource.data.total is number && request.resource.data.total >= 0;
+
+      allow update: if admin()
+        // cozinha: só marca como pronto
+        || (cozinha() && resource.data.status == 'Em Preparo' && mudou().hasOnly(['prontoEm']))
+        // entrega: pega o pedido e confirma a entrega
+        || (entrega() && resource.data.tipoEntrega == 'Entrega'
+            && mudou().hasOnly(['status','emRota','entregueEm','finalizadoEm'])
+            && ((resource.data.status == 'Em Preparo' && request.resource.data.status == 'Saiu para Entrega')
+             || (resource.data.status == 'Saiu para Entrega' && request.resource.data.status == 'Finalizado')));
+    }
+  }
+}

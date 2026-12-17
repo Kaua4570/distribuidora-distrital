@@ -1,0 +1,35 @@
+/* Tela de PIN e telas da cozinha/entrega */
+[hidden]{ display:none !important; }
+.pin-tela{ position:fixed; inset:0; z-index:200; overflow-y:auto; display:flex; flex-direction:column; align-items:center; justify-content:safe center; gap:12px; padding:20px; background:#121212; color:#f4f4f4; font-family:'Manrope', system-ui, sans-serif; }
+.pin-logo{ width:84px; height:84px; border-radius:18px; object-fit:cover; }
+.pin-tela h1{ margin:0; font-size:1.3rem; }
+.pin-tela button{ font:inherit; font-weight:800; color:#f4f4f4; background:#222; border:1px solid #333; border-radius:14px; cursor:pointer; }
+.pin-pontos{ display:flex; gap:16px; margin:8px 0; }
+.pin-pontos i{ width:14px; height:14px; border-radius:50%; border:2px solid #d4af37; }
+.pin-pontos i.cheio{ background:#d4af37; }
+.pin-erro{ min-height:18px; font-size:.82rem; color:#ff8a80; }
+.pin-teclado{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; width:100%; max-width:280px; }
+.pin-teclado button{ padding:16px 0; font-size:1.25rem; }
+
+body.equipe{ margin:0; background:#f0f1f0; color:#1f2120; font-family:'Manrope', system-ui, sans-serif; }
+.equipe header{ position:sticky; top:0; display:flex; justify-content:space-between; align-items:center; gap:8px; padding:12px 16px; background:#fff; border-bottom:1px solid #dde0de; }
+.equipe header h1{ margin:0; font-size:1.3rem; }
+.equipe header button{ margin-left:6px; padding:9px 12px; border:1px solid #dde0de; border-radius:10px; background:#fff; font:inherit; font-weight:700; font-size:.8rem; }
+.equipe main{ padding:16px; max-width:1100px; margin:0 auto; }
+.equipe h2{ font-size:1.05rem; }
+.grade{ display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:12px; align-items:start; }
+.equipe .cartao{ background:#fff; border:1px solid #dde0de; border-radius:16px; padding:14px; }
+.topo{ display:flex; justify-content:space-between; gap:10px; margin-bottom:8px; font-size:1.05rem; }
+.selo{ display:inline-block; background:#e9ecea; border-radius:99px; padding:4px 10px; font-size:.76rem; font-weight:800; }
+.selo.ok, .selos .selo-ok{ background:#e2f3e8; color:#1c7a42; }
+.equipe ul{ list-style:none; padding:0; margin:12px 0; font-size:1.15rem; }
+.equipe li{ padding:4px 0; }
+.equipe p{ margin:8px 0; overflow-wrap:anywhere; }
+.obs{ background:#fff3cd; border-radius:8px; padding:8px; font-weight:700; }
+.receber{ font-weight:800; }
+.principal{ width:100%; padding:15px; border:none; border-radius:12px; background:#222423; color:#fff; font:inherit; font-weight:800; }
+.botoes{ display:flex; gap:8px; margin-bottom:8px; }
+.botoes a{ flex:1; text-align:center; padding:12px; border-radius:12px; background:#e9ecea; color:#1f2120; text-decoration:none; font-weight:800; }
+.vazio{ color:#8b908d; }
+.aviso{ position:fixed; left:16px; right:16px; bottom:16px; z-index:250; padding:12px; border-radius:12px; background:#222423; color:#fff; text-align:center; opacity:0; pointer-events:none; transition:opacity .2s; }
+.aviso.mostrar{ opacity:1; }

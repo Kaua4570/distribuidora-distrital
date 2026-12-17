@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Disk Dourado — Cardápio Digital</title>
+<meta name="description" content="Peça bebidas, gelo e petiscos com entrega rápida. Disk Dourado — sua distribuidora.">
+<meta name="theme-color" content="#121212">
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="cliente.css">
+</head>
+<body class="cliente" data-tela="inicio">
+
+<!-- ===================== TOPO ===================== -->
+<header class="hero">
+  <img src="logo.png" alt="Disk Dourado" class="hero-logo">
+  <div>
+    <h1>Disk Dourado</h1>
+    <span id="status-loja" class="status-loja aberta"><span class="status-dot"></span> Loja aberta</span>
+  </div>
+  <p>Bebidas, gelo e petiscos com entrega rápida</p>
+</header>
+<div class="resumo-loja" id="resumo-loja" hidden></div>
+
+<h2 class="tela-titulo so-busca">Buscar</h2>
+<div class="busca-wrap">
+  <span class="busca-icone">🔍</span>
+  <input type="search" id="busca-input" class="busca-input" placeholder="Buscar produto (ex: Skol, vinho...)" autocomplete="off">
+</div>
+<div class="cat-circulos" id="cat-circulos"></div>
+
+<!-- ===================== NAV CATEGORIAS ===================== -->
+<nav class="cat-nav" id="cat-nav" aria-label="Categorias"></nav>
+
+<!-- ===================== PRODUTOS ===================== -->
+<main id="categorias-container">
+  <div class="loading-full"><div class="spinner"></div><span>Carregando cardápio...</span></div>
+</main>
+
+<!-- ===================== CARRINHO FLUTUANTE ===================== -->
+<button class="carrinho-flutuante" id="carrinho-flutuante" aria-label="Ver sacola">
+  <span class="carrinho-flutuante-esq"><span class="carrinho-badge" id="carrinho-qtd-badge">0</span><span>Ver sacola<small id="aviso-minimo"></small></span></span>
+  <span class="carrinho-flutuante-dir" id="carrinho-total-badge">R$ 0,00</span>
+</button>
+
+<!-- ===================== OVERLAY ===================== -->
+<div class="overlay" id="overlay"></div>
+
+<!-- ===================== DRAWER CARRINHO ===================== -->
+<section class="drawer" id="drawer-carrinho" aria-label="Sacola">
+  <div class="drawer-handle"></div>
+  <div class="drawer-header">
+    <button class="drawer-voltar" data-fechar-drawer="drawer-carrinho" aria-label="Voltar">‹</button>
+    <h2>Sacola</h2>
+  </div>
+  <div class="drawer-corpo">
+    <div id="lista-itens-carrinho"></div>
+    <button type="button" class="btn btn-contorno btn-block" data-fechar-drawer="drawer-carrinho">＋ Adicionar mais itens</button>
+    <div class="cartao" id="sugestoes" hidden></div>
+  </div>
+  <div class="drawer-rodape">
+    <div class="carrinho-total-linha"><span>Subtotal</span><span id="drawer-total">R$ 0,00</span></div>
+    <button class="btn btn-gold btn-block" id="btn-ir-checkout">Continuar</button>
+  </div>
+</section>
+
+<!-- ===================== DRAWER CHECKOUT ===================== -->
+<section class="drawer" id="drawer-checkout" aria-label="Finalizar pedido">
+  <div class="drawer-handle"></div>
+  <div class="drawer-header">
+    <h2>Finalizar pedido</h2>
+    <button class="drawer-fechar" data-fechar-drawer="drawer-checkout">✕</button>
+  </div>
+  <div class="drawer-corpo">
+    <form id="form-checkout" novalidate>
+      <div class="etapa-topo">
+        <button type="button" class="btn btn-ghost btn-sm" id="etapa-voltar">← Voltar</button>
+        <span id="etapa-contador"></span>
+      </div>
+      <div class="etapa" data-etapa="tipo" hidden>
+      <div class="campo">
+        <label>Como você vai receber?*</label>
+        <div class="radio-grupo" id="grupo-tipo">
+          <label class="radio-opcao"><input type="radio" name="tipo" value="Retirada">🏠 Retirada</label>
+          <label class="radio-opcao"><input type="radio" name="tipo" value="Entrega">🛵 Entrega</label>
+        </div>
+      </div>
+      </div>
+      <div class="etapa" data-etapa="endereco" hidden>
+      <div id="campos-entrega">
+        <div class="campo">
+          <button type="button" class="btn btn-outline btn-block" id="btn-localizacao">📍 Usar minha localização</button>
+        </div>
+        <div class="campo"><label for="cli-bairro">Bairro*</label><input type="text" id="cli-bairro" placeholder="Seu bairro"></div>
+        <div class="campo"><label for="cli-rua">Rua*</label><input type="text" id="cli-rua" placeholder="Sua rua"></div>
+        <div class="campo"><label for="cli-complemento">Quadra / Lote / Número da casa*</label><input type="text" id="cli-complemento" placeholder="Digite aqui (não preenche sozinho)"></div>
+        <div class="info-entrega" id="info-entrega"></div>
+      </div>
+      <button type="button" class="btn btn-gold btn-block" data-continuar>Continuar →</button>
+      </div>
+      <div class="etapa" data-etapa="dados" hidden>
+      <div class="campo">
+        <label for="cli-nome">Seu nome*</label>
+        <input type="text" id="cli-nome" required placeholder="Como podemos te chamar?">
+      </div>
+      <div class="campo">
+        <label for="cli-telefone">Seu telefone (WhatsApp)*</label>
+        <input type="tel" id="cli-telefone" required inputmode="numeric" maxlength="16" placeholder="(00) 90000-0000">
+      </div>
+      <button type="button" class="btn btn-gold btn-block" data-continuar>Continuar →</button>
+      </div>
+      <div class="etapa" data-etapa="pagamento" hidden>
+      <div class="campo">
+        <label>Forma de pagamento*</label>
+        <div class="radio-grupo" id="grupo-pagamento"></div>
+      </div>
+
+      <div class="campo" id="campo-pix" style="display:none">
+        <label>Chave Pix da loja</label>
+        <div class="pix-chave" id="pix-chave"></div>
+        <button type="button" class="btn btn-ghost btn-sm" data-copiar-pix>Copiar chave</button>
+      </div>
+
+      <div class="campo" id="campo-troco" style="display:none">
+        <label for="cli-troco">Troco para quanto?</label>
+        <input type="text" id="cli-troco" placeholder="Ex: 50,00 (deixe vazio se não precisar)">
+      </div>
+
+      <div class="campo">
+        <label for="cli-obs">Observações</label>
+        <textarea id="cli-obs" placeholder="Ex: gelo extra, sem embalagem, campainha quebrada..."></textarea>
+      </div>
+      <div class="carrinho-total-linha"><span>Total do pedido</span><span id="checkout-total">R$ 0,00</span></div>
+      <button type="submit" class="btn btn-gold btn-block" id="btn-enviar-pedido">
+        <span id="btn-enviar-texto">Finalizar pedido</span>
+      </button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- ===================== POP-UP DE OPÇÕES (COPÃO) ===================== -->
+<section class="drawer" id="drawer-opcoes" aria-label="Escolher opções">
+  <div class="drawer-header">
+    <h2 id="opcoes-nome"></h2>
+    <button class="drawer-fechar" data-fechar-drawer="drawer-opcoes">✕</button>
+  </div>
+  <div class="drawer-corpo">
+    <img class="opcoes-foto" id="opcoes-foto" alt="">
+    <div class="campo">
+      <label>Escolha o valor do copo*</label>
+      <div class="radio-grupo opcoes-precos" id="opcoes-precos"></div>
+    </div>
+    <div class="campo">
+      <label for="opcoes-obs">Por favor, escreva qual copo e o gelo que você quer*</label>
+      <textarea id="opcoes-obs" maxlength="200" placeholder="Ex: Red Label, gelo de coco"></textarea>
+    </div>
+  </div>
+  <div class="drawer-rodape opcoes-rodape">
+    <div class="qtd-seletor">
+      <button type="button" id="opcoes-menos" aria-label="Diminuir">−</button>
+      <span id="opcoes-qtd">1</span>
+      <button type="button" id="opcoes-mais" aria-label="Aumentar">+</button>
+    </div>
+    <button type="button" class="btn btn-gold" id="opcoes-adicionar">Adicionar à sacola</button>
+  </div>
+</section>
+
+<section class="drawer" id="drawer-pronto" aria-label="Pedido enviado">
+  <div class="drawer-header">
+    <h2>Pedido <span id="pronto-numero"></span></h2>
+    <button class="drawer-fechar" data-fechar-drawer="drawer-pronto">✕</button>
+  </div>
+  <div class="drawer-corpo">
+    <p id="pronto-texto"></p>
+    <div class="campo" id="pronto-pix" style="display:none">
+      <label>Chave Pix da loja</label>
+      <div class="pix-chave" id="pronto-pix-chave"></div>
+      <button type="button" class="btn btn-ghost btn-sm" data-copiar-pix>Copiar chave</button>
+    </div>
+    <a class="btn btn-gold btn-block" id="pronto-whatsapp" target="_blank" rel="noopener">Enviar pedido pelo WhatsApp</a>
+  </div>
+</section>
+
+<!-- ===================== PEDIDOS ===================== -->
+<section class="tela so-pedidos">
+  <h2 class="tela-titulo">Pedidos</h2>
+  <div id="tela-pedido">
+    <div class="cartao">Você não tem pedido em andamento.</div>
+  </div>
+</section>
+
+<!-- ===================== PERFIL ===================== -->
+<section class="tela so-perfil">
+  <h2 class="tela-titulo">Perfil</h2>
+  <form class="cartao" id="form-perfil">
+    <h3>Seus dados</h3>
+    <div class="campo"><label for="perfil-nome">Nome</label><input type="text" id="perfil-nome" data-perfil="cli-nome"></div>
+    <div class="campo"><label for="perfil-tel">Celular (WhatsApp)</label><input type="tel" id="perfil-tel" data-perfil="cli-telefone" maxlength="16" placeholder="(00) 90000-0000"></div>
+    <h3>Endereço principal</h3>
+    <div class="campo"><label for="perfil-bairro">Bairro</label><input type="text" id="perfil-bairro" data-perfil="cli-bairro"></div>
+    <div class="campo"><label for="perfil-rua">Rua</label><input type="text" id="perfil-rua" data-perfil="cli-rua"></div>
+    <div class="campo"><label for="perfil-compl">Quadra / Lote / Número</label><input type="text" id="perfil-compl" data-perfil="cli-complemento"></div>
+    <p class="nota">Salvo automaticamente neste celular.</p>
+  </form>
+  <a class="btn btn-contorno btn-block" id="perfil-whatsapp" target="_blank" rel="noopener">Falar com a loja no WhatsApp</a>
+</section>
+
+<nav class="barra-inferior" aria-label="Menu principal">
+  <button type="button" data-ir="inicio" class="ativa"><i>🏠</i>Início</button>
+  <button type="button" data-ir="buscar"><i>🔍</i>Buscar</button>
+  <button type="button" data-ir="pedidos" id="nav-pedidos"><i>🧾</i>Pedidos</button>
+  <button type="button" data-ir="perfil"><i>👤</i>Perfil</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<p class="rodape-nota">Venda de bebidas alcoólicas proibida para menores de 18 anos. Se beber, não dirija.<br>Disk Dourado © 2026 — Cardápio digital</p>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

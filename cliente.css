@@ -1,0 +1,94 @@
+/* ============================================================
+   Layout do cardápio do cliente (o painel do dono não usa este arquivo)
+   ============================================================ */
+:root{ --font-display:'Manrope', system-ui, sans-serif; --barra:66px; }
+body.cliente{ padding-bottom:calc(var(--barra) + 16px); }
+body.cliente.com-sacola{ padding-bottom:calc(var(--barra) + 86px); }
+.cliente [hidden]{ display:none !important; }
+.cliente main, .hero, .resumo-loja, .busca-wrap, .cat-circulos, .tela{ max-width:720px; margin-left:auto; margin-right:auto; }
+
+/* topo */
+.hero{ display:grid; grid-template-columns:auto 1fr; align-items:center; column-gap:14px; row-gap:12px; padding:56px 16px 18px;
+  border-radius:0 0 22px 22px; background:radial-gradient(120% 90% at 80% 0%,rgba(212,175,55,.32),transparent 60%),linear-gradient(180deg,#1b1710,#17171a); }
+.hero-logo{ width:76px; height:76px; border-radius:18px; object-fit:cover; background:#000; }
+.hero h1{ margin:0; font-size:1.65rem; font-weight:800; }
+.hero .status-loja{ padding:3px 10px; }
+.hero p{ grid-column:1/-1; margin:0; font-size:.9rem; color:var(--text-muted); }
+.resumo-loja{ display:flex; margin-top:12px; width:calc(100% - 32px); border:1px solid var(--border-subtle); border-radius:14px; background:var(--bg-elevated); padding:10px 0; }
+.resumo-loja div{ flex:1; text-align:center; font-size:.72rem; color:var(--text-muted); }
+.resumo-loja div + div{ border-left:1px solid var(--border-subtle); }
+.resumo-loja strong{ display:block; font-size:1.05rem; color:var(--text); }
+
+/* busca e categorias */
+.cliente .busca-wrap{ margin-top:12px; padding:0 16px; }
+.cliente .busca-input{ padding-left:44px; }
+.cliente .busca-icone{ left:30px; right:auto; }
+.cat-circulos{ display:flex; gap:12px; overflow-x:auto; padding:16px 16px 6px; scrollbar-width:none; }
+.cat-circulos button{ flex:0 0 72px; background:none; border:none; padding:0; color:var(--text); font-size:.72rem; font-weight:700; line-height:1.2; }
+.cat-circulos i{ display:grid; place-items:center; width:68px; height:68px; margin:0 auto 6px; border-radius:50%; border:2px solid var(--gold); background:#fff; overflow:hidden; font-style:normal; font-size:1.6rem; }
+.cat-circulos img{ width:100%; height:100%; object-fit:cover; }
+.cliente .cat-nav{ border-bottom:1px solid var(--border-subtle); }
+
+/* produtos em lista */
+.cliente .categoria-titulo{ color:var(--text); font-size:1.25rem; font-weight:800; }
+.cliente .categoria-titulo::after{ display:none; }
+.cliente .grid-produtos{ grid-template-columns:1fr; gap:10px; }
+.cliente .grid-produtos > .card-produto{ position:relative; flex-direction:row-reverse; align-items:center; padding:12px; gap:12px; background:var(--bg-elevated); border-radius:16px; }
+.cliente .grid-produtos > .card-produto .card-produto-foto{ width:96px; height:96px; flex:none; border-radius:12px; background-color:#fff; }
+.cliente .grid-produtos > .card-produto .card-produto-info{ padding:0; position:static; min-width:0; align-self:stretch; justify-content:center; }
+.cliente .card-produto-nome{ font-size:.95rem; }
+.cliente .card-produto-vol{ font-size:.78rem; color:var(--text-muted); }
+.cliente .grid-produtos > .card-produto .card-produto-acao{ position:absolute; right:6px; bottom:6px; margin:0; }
+.cliente .grid-produtos > .card-produto .card-produto-acao > span:empty{ display:none; }
+.cliente .btn-add-card{ width:36px; height:36px; border-radius:50%; border:3px solid var(--bg-elevated); }
+.cliente .card-produto-acao .qtd-seletor{ border:1px solid var(--gold); border-radius:99px; }
+
+/* barra inferior */
+.barra-inferior{ position:fixed; left:0; right:0; bottom:0; height:var(--barra); z-index:55; display:flex; background:#1b1b1d; border-top:1px solid var(--border-subtle); }
+.barra-inferior button{ flex:1; position:relative; background:none; border:none; color:var(--text-muted); font-size:.7rem; font-weight:700; }
+.barra-inferior i{ display:block; width:52px; margin:0 auto 3px; padding:4px 0; border-radius:99px; font-style:normal; font-size:1rem; }
+.barra-inferior .ativa{ color:var(--text); }
+.barra-inferior .ativa i{ background:var(--gold); }
+.barra-inferior .tem-pedido::after{ content:""; position:absolute; top:8px; left:calc(50% + 16px); width:9px; height:9px; border-radius:50%; background:var(--danger); }
+.cliente .carrinho-flutuante{ bottom:calc(var(--barra) + 10px); transform:translateY(250%); visibility:hidden; }
+.cliente .carrinho-flutuante.visivel{ transform:translateY(0); visibility:visible; }
+.carrinho-flutuante small{ display:block; text-align:left; font-size:.7rem; font-weight:700; }
+.cliente .toast{ bottom:calc(var(--barra) + 90px); z-index:200; }
+
+/* telas */
+.tela{ padding:0 16px; }
+.so-pedidos, .so-perfil, .so-busca{ display:none; }
+.cliente[data-tela="pedidos"] .so-pedidos, .cliente[data-tela="perfil"] .so-perfil, .cliente[data-tela="buscar"] .so-busca{ display:block; }
+.cliente:is([data-tela="pedidos"],[data-tela="perfil"]) :is(.hero,.resumo-loja,.busca-wrap,.cat-circulos,.cat-nav,main,.carrinho-flutuante,.rodape-nota){ display:none; }
+.cliente[data-tela="buscar"] :is(.hero,.resumo-loja,.cat-circulos){ display:none; }
+.tela-titulo{ font-size:1.7rem; font-weight:800; margin:22px 0 14px; }
+.tela-titulo.so-busca{ max-width:720px; margin-left:auto; margin-right:auto; padding:0 16px; }
+.cartao{ display:block; background:var(--bg-elevated); border:1px solid var(--border-subtle); border-radius:16px; padding:16px; margin:0 0 12px; font-size:.9rem; }
+.cartao h3{ margin:0 0 12px; font-size:.95rem; }
+.cartao p{ margin:6px 0; overflow-wrap:anywhere; }
+.nota{ font-size:.75rem; color:var(--text-muted); }
+.btn-contorno{ background:transparent; border:1px solid var(--border-subtle); border-radius:99px; color:var(--text); text-decoration:none; margin:12px 0; }
+.pedido-destaque{ background:linear-gradient(135deg,var(--gold-bright),var(--gold)); color:#171204; border-radius:18px; padding:18px; margin-bottom:12px; }
+.pedido-destaque strong{ display:block; font-size:1.5rem; line-height:1.2; margin-top:4px; }
+.pedido-destaque.cancelado{ background:var(--danger); color:#fff; }
+.progresso{ height:8px; border-radius:99px; background:#0003; margin-top:14px; overflow:hidden; }
+.progresso i{ display:block; height:100%; background:#171204; }
+.linha-tempo{ list-style:none; margin:0; padding:0; }
+.linha-tempo li{ position:relative; padding:0 0 18px 28px; color:var(--text-faint); }
+.linha-tempo li:last-child{ padding-bottom:0; }
+.linha-tempo li::before{ content:""; position:absolute; left:0; top:2px; width:11px; height:11px; border-radius:50%; border:2px solid var(--text-faint); }
+.linha-tempo li:not(:last-child)::after{ content:""; position:absolute; left:7px; top:19px; bottom:1px; width:2px; background:var(--border-subtle); }
+.linha-tempo li.feito{ color:var(--text); font-weight:700; }
+.linha-tempo li.feito::before{ background:var(--gold); border-color:var(--gold); }
+.linha-valor{ display:flex; justify-content:space-between; gap:12px; margin:6px 0; }
+.linha-valor.total{ border-top:1px solid var(--border-subtle); padding-top:10px; font-weight:800; font-size:1.05rem; }
+
+/* sacola e finalização em tela cheia */
+.cliente :is(#drawer-carrinho,#drawer-checkout){ top:0; max-height:none; height:100%; height:100dvh; border-radius:0; background:var(--bg); max-width:720px; margin:0 auto; visibility:hidden; transition:transform .28s ease, visibility .28s; }
+.cliente :is(#drawer-carrinho,#drawer-checkout).aberto{ visibility:visible; }
+.cliente :is(#drawer-carrinho,#drawer-checkout) .drawer-handle{ display:none; }
+.cliente #drawer-carrinho .drawer-header{ justify-content:flex-start; gap:12px; border:none; padding-top:18px; }
+.cliente #drawer-carrinho h2{ font-size:1.6rem; }
+.drawer-voltar{ width:42px; height:42px; border-radius:50%; border:1px solid var(--border-subtle); background:var(--bg-elevated); color:var(--text); font-size:1.5rem; }
+#sugestoes button{ display:block; margin-top:8px; padding:8px 12px; border:none; border-radius:99px; background:var(--bg-input); color:var(--text); font-weight:700; font-size:.82rem; text-align:left; }
+.cliente #btn-ir-checkout{ border-radius:99px; padding:15px; }
