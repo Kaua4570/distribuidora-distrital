@@ -15,8 +15,12 @@ Antes de tudo, guarde uma cópia do site atual.
 
 Não precisa que esses e-mails existam de verdade. Não use PINs como 123456.
 
-4. **Authentication** → **Configurações** → **Ações do usuário** → desmarque
-   "Permitir a criação (inscrição)".
+4. Deixe **ligada** a criação de contas (Authentication → Configurações → Ações do usuário →
+   "Permitir a criação (inscrição)"). É ela que deixa o administrador criar PINs pelo painel.
+   Estranhos podem até criar uma conta, mas sem usuário cadastrado no painel ela não acessa nada.
+
+Depois disso, novos PINs (entregadores, cozinha, outros administradores) são criados no próprio
+painel: **Ajustes → Usuários e PINs**. Não repita PINs.
 
 ## 2. Enviar os arquivos
 Envie **todos** os arquivos desta pasta para a hospedagem.
@@ -35,6 +39,5 @@ Se algo der "sem acesso", confira se os e-mails estão escritos exatamente como 
 
 ## Dia a dia
 - Cada aparelho fica logado até tocar em **Sair**.
-- Para trocar o PIN: botão **Trocar PIN**. Se esquecer, apague o usuário no Firebase e crie de novo.
-- Quando um entregador sair da equipe, troque o PIN da entrega.
+- Para tirar o acesso de alguém: **Ajustes → Usuários e PINs → Remover**.
 - Os preços do pedido vêm do aparelho do cliente: confira o total antes de aceitar.

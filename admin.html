@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Disk Dourado — Painel do Dono</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#f0f1f0">
+<meta name="theme-color" content="#121212">
 <link rel="icon" type="image/png" href="logo.png">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="admin.css">
@@ -255,7 +255,15 @@
       </details>
       <a class="btn btn-ghost btn-block" href="cozinha.html">🍳 Abrir tela da cozinha</a>
       <a class="btn btn-ghost btn-block" href="entrega.html">🛵 Abrir tela de entrega</a>
-      <button type="button" class="btn btn-ghost btn-block" id="btn-trocar-pin">Trocar meu PIN</button>
+      <details class="ajuste"><summary><strong>Usuários e PINs</strong><span>Criar acesso para a equipe</span></summary>
+      <div class="painel">
+        <div class="campo"><label for="usr-nome">Nome</label><input type="text" id="usr-nome" maxlength="40" placeholder="Ex: João"></div>
+        <div class="campo"><label for="usr-funcao">Área</label>
+          <select id="usr-funcao"><option value="entrega">Entrega</option><option value="cozinha">Cozinha</option><option value="admin">Administrador</option></select></div>
+        <div class="campo"><label for="usr-pin">PIN (6 números, diferente dos outros)</label><input type="text" id="usr-pin" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="000000"></div>
+        <button type="button" class="btn btn-gold btn-block" id="btn-criar-usuario">Criar acesso</button>
+        <div id="lista-usuarios"></div>
+      </div></details>
       <a class="btn btn-ghost btn-block" href="index.html" target="_blank">Ver o site</a>
       <button class="btn btn-danger btn-block" id="btn-sair">Sair do painel</button>
     </section>

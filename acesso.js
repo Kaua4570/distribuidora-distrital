@@ -1,47 +1,45 @@
-// Acesso da equipe por PIN. Cada função é um usuário do Firebase Authentication
-// e o PIN é a senha dele: quem confere é o Firebase, não este código.
-import { auth } from "./firebase-config.js";
-import { signInWithEmailAndPassword, signOut, onAuthStateChanged, updatePassword,
-         reauthenticateWithCredential, EmailAuthProvider, setPersistence,
-         browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+// Acesso da equipe por PIN de 6 números. O PIN define a área (administrador, cozinha, entrega).
+// Cada usuário é uma conta do Firebase Authentication cujo e-mail é derivado do PIN e
+// cuja função fica em usuarios/{uid}; quem confere tudo é o Firebase, não este código.
+import { auth, db } from "./firebase-config.js";
+import { signInWithEmailAndPassword, signOut, onAuthStateChanged, setPersistence, browserLocalPersistence }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 export const FUNCOES = {
-  admin:   { nome: "Administrador", icone: "🔑", pagina: "admin.html" },
-  cozinha: { nome: "Cozinha",       icone: "🍳", pagina: "cozinha.html" },
-  entrega: { nome: "Entrega",       icone: "🛵", pagina: "entrega.html" }
+  admin:   { nome: "Administrador", pagina: "admin.html" },
+  cozinha: { nome: "Cozinha",       pagina: "cozinha.html" },
+  entrega: { nome: "Entrega",       pagina: "entrega.html" }
 };
-// os mesmos e-mails precisam estar no Firebase Authentication e no firestore.rules
-const email = funcao => `${funcao}@diskdourado.app`;
-const CHAVE_ULTIMA = "diskdourado_funcao";
+export const emailDoPin = pin => `p${pin}@diskdourado.app`;
+// contas fixas criadas na instalação (continuam valendo)
+const FIXAS = { "admin@diskdourado.app": "admin", "cozinha@diskdourado.app": "cozinha", "entrega@diskdourado.app": "entrega" };
 const PIN_ERRADO = ["auth/invalid-credential", "auth/wrong-password", "auth/user-not-found", "auth/invalid-login-credentials"];
-const funcaoDe = user => Object.keys(FUNCOES).find(f => email(f) === user?.email);
 const ERROS = {
   "auth/too-many-requests": "Muitas tentativas. Espere alguns minutos.",
   "auth/network-request-failed": "Sem internet."
 };
 
-// Descobre a função pelo PIN: tenta entrar em cada conta até uma aceitar.
-// A última usada neste aparelho vai primeiro, para errar menos vezes no Firebase.
+async function funcaoDe(user){
+  if (!user) return null;
+  if (FIXAS[user.email]) return FIXAS[user.email];
+  try{
+    const f = (await getDoc(doc(db, "usuarios", user.uid))).data()?.funcao;
+    return FUNCOES[f] ? f : null;
+  } catch(e){ console.error(e); return null; }
+}
+
 async function entrarComPin(pin){
-  let ultima = null;
-  try{ ultima = localStorage.getItem(CHAVE_ULTIMA); } catch(e){ /* sem armazenamento */ }
-  const ordem = Object.keys(FUNCOES).sort((a, b) => (b === ultima) - (a === ultima));
   await setPersistence(auth, browserLocalPersistence); // o aparelho continua logado até tocar em Sair
   let falha;
-  for (const funcao of ordem){
-    try{
-      await signInWithEmailAndPassword(auth, email(funcao), pin);
-      try{ localStorage.setItem(CHAVE_ULTIMA, funcao); } catch(e){ /* sem armazenamento */ }
-      return;
-    } catch(e){
-      falha = e;
-      if (!PIN_ERRADO.includes(e.code)) break; // sem internet, bloqueio etc.: não adianta insistir
-    }
+  for (const email of [emailDoPin(pin), ...Object.keys(FIXAS)]){
+    try{ await signInWithEmailAndPassword(auth, email, pin); return; }
+    catch(e){ falha = e; if (!PIN_ERRADO.includes(e.code)) break; }
   }
   throw falha;
 }
 
-// permitidas: funções que podem usar esta página. aoEntrar é chamado uma vez.
+// permitidas: funções que podem usar esta página. aoEntrar(funcao, user) é chamado uma vez.
 export function exigirAcesso(permitidas, aoEntrar){
   const tela = document.getElementById("tela-login");
   let pin = "", entrou = false, ocupado = false;
@@ -61,10 +59,8 @@ export function exigirAcesso(permitidas, aoEntrar){
   }
   async function entrar(){
     ocupado = true; erro("Entrando...");
-    try{
-      await entrarComPin(pin);
-      erro("");
-    } catch(e){
+    try{ await entrarComPin(pin); erro(""); }
+    catch(e){
       console.error(e);
       erro(PIN_ERRADO.includes(e.code) ? "PIN incorreto." : ERROS[e.code] || "Não foi possível entrar. Confira o login no Firebase.");
     }
@@ -77,7 +73,7 @@ export function exigirAcesso(permitidas, aoEntrar){
     else if (t === "apagar") pin = pin.slice(0, -1);
     else if (pin.length < 6) pin += t;
     desenhar();
-    if (pin.length === 6) entrar(); // entra sozinho no sexto número
+    if (pin.length === 6) entrar();
   }
   tela.addEventListener("click", e => {
     const t = e.target.closest("[data-tecla]")?.dataset.tecla;
@@ -90,36 +86,19 @@ export function exigirAcesso(permitidas, aoEntrar){
   });
   desenhar();
 
-  onAuthStateChanged(auth, user => {
-    const funcao = funcaoDe(user);
+  onAuthStateChanged(auth, async user => {
     if (!user){ if (entrou) location.reload(); else tela.hidden = false; return; }
+    const funcao = await funcaoDe(user);
     if (!funcao || !permitidas.includes(funcao)){
       if (funcao) location.replace(FUNCOES[funcao].pagina);
-      else signOut(auth);
+      else { await signOut(auth); erro("Este PIN não tem acesso. Peça ao administrador."); }
       return;
     }
     if (entrou) return;
     entrou = true;
     tela.hidden = true;
-    aoEntrar(funcao);
+    aoEntrar(funcao, user);
   });
 }
 
 export const sair = () => signOut(auth);
-
-export async function trocarPin(){
-  const user = auth.currentUser;
-  const atual = prompt("PIN atual:");
-  if (!atual) return;
-  const novo = prompt("Novo PIN (6 números, diferente dos PINs das outras áreas):");
-  if (!novo) return;
-  if (!/^\d{6}$/.test(novo)) return alert("O PIN precisa ter 6 números.");
-  try{
-    await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, atual));
-    await updatePassword(user, novo);
-    alert("PIN trocado.");
-  } catch(e){
-    console.error(e);
-    alert(ERROS[e.code] || "Não foi possível trocar. Confira o PIN atual.");
-  }
-}

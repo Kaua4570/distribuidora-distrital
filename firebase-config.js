@@ -22,7 +22,7 @@ import { getAuth } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-aut
 import { getFirestore } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // 🔑 Configuração do SEU projeto Firebase (cardapio-digital-cafbe)
-const firebaseConfig = {
+export const firebaseConfig = {
   apiKey: "AIzaSyDhHSNJXAGOkFMZBkCImSGh7KpiDwtc3Z0",
   authDomain: "cardapio-digital-cafbe.firebaseapp.com",
   projectId: "cardapio-digital-cafbe",

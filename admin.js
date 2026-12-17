@@ -8,7 +8,8 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 import { esc } from "./entrega.js";
-import { exigirAcesso, sair, trocarPin } from "./acesso.js";
+import { exigirAcesso, sair } from "./acesso.js";
+import { iniciarUsuarios } from "./admin-usuarios.js";
 import { ligarRelatorios, desenharHoje, desenharRelatorio, desenharClientes } from "./admin-relatorios.js";
 
 import { BEBIDAS_PADRAO, ENERGETICOS_PADRAO } from "./copao.js";
@@ -80,9 +81,9 @@ function formatarReal(v){
 exigirAcesso(["admin"], () => {
   document.getElementById("app-admin").style.display = "block";
   iniciarListeners();
+  iniciarUsuarios((t, erro) => mostrarToast(t, erro));
 });
 document.getElementById("btn-sair").addEventListener("click", sair);
-document.getElementById("btn-trocar-pin").addEventListener("click", trocarPin);
 
 // ============================================================
 // ABAS

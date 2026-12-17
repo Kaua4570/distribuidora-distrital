@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#121212">
 <title>Disk Dourado — Entrega</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" type="image/png" href="logo.png">
@@ -11,13 +12,15 @@
 <body class="equipe">
 <section class="pin-tela" id="tela-login" hidden></section>
 <div id="app" hidden>
-  <header><h1>Entrega</h1><div><button type="button" id="btn-pin">Trocar PIN</button><button type="button" id="btn-sair">Sair</button></div></header>
+  <header><h1>Entrega</h1><button type="button" id="btn-sair">Sair</button></header>
   <main>
-    <p class="resumo" id="resumo"></p>
-    <h2>Minha rota</h2>
+    <div class="entbar"><span class="moneypill">💰 <b id="ganho">R$ 0,00</b><small>hoje</small></span>
+      <button type="button" class="fab" id="mais" aria-label="Adicionar pedido">+</button></div>
+    <form class="adicionar" id="form-add" hidden>
+      <input id="num" inputmode="numeric" placeholder="Número do pedido (ex: 427)" autocomplete="off">
+      <button type="submit" class="principal">Adicionar</button>
+    </form>
     <div class="grade" id="rota"></div>
-    <h2>Para pegar</h2>
-    <div class="grade" id="lista"></div>
   </main>
 </div>
 <div class="aviso" id="aviso" role="status"></div>

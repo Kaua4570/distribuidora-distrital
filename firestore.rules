@@ -3,10 +3,18 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function usuario(email) { return request.auth != null && request.auth.token.email == email; }
-    function admin()   { return usuario('admin@diskdourado.app'); }
-    function cozinha() { return usuario('cozinha@diskdourado.app'); }
-    function entrega() { return usuario('entrega@diskdourado.app'); }
+    // função do usuário criado pelo painel (documento usuarios/{uid}, que só o administrador escreve)
+    function funcaoDe() { return get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.funcao; }
+    function tem(f) { return request.auth != null && exists(/databases/$(database)/documents/usuarios/$(request.auth.uid)) && funcaoDe() == f; }
+    function admin()   { return usuario('admin@diskdourado.app') || tem('admin'); }
+    function cozinha() { return usuario('cozinha@diskdourado.app') || tem('cozinha'); }
+    function entrega() { return usuario('entrega@diskdourado.app') || tem('entrega'); }
     function mudou()   { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    match /usuarios/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow list, write: if admin();
+    }
 
     match /produtos/{id}   { allow read: if true; allow write: if admin(); }
     match /categorias/{id} { allow read: if true; allow write: if admin(); }
@@ -41,9 +49,12 @@ service cloud.firestore {
         || (cozinha() && resource.data.status == 'Em Preparo' && mudou().hasOnly(['prontoEm']))
         // entrega: pega o pedido e confirma a entrega
         || (entrega() && resource.data.tipoEntrega == 'Entrega'
-            && mudou().hasOnly(['status','emRota','entregueEm','finalizadoEm'])
+            && mudou().hasOnly(['status','emRota','entregueEm','finalizadoEm','entregadorId'])
             && ((resource.data.status == 'Em Preparo' && request.resource.data.status == 'Saiu para Entrega')
-             || (resource.data.status == 'Saiu para Entrega' && request.resource.data.status == 'Finalizado')));
+             || (resource.data.status == 'Saiu para Entrega' && request.resource.data.status == 'Finalizado')))
+        // entrega: assume um pedido que o administrador já marcou como saiu e ainda não tem entregador
+        || (entrega() && resource.data.status == 'Saiu para Entrega' && mudou().hasOnly(['entregadorId'])
+            && (!('entregadorId' in resource.data) || resource.data.entregadorId == null));
     }
   }
 }

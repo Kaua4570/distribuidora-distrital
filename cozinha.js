@@ -2,20 +2,34 @@
 import { esc } from "./entrega.js";
 import { iniciar, atualizar, el, hora } from "./equipe.js";
 
-const emPreparo = lista => lista.filter(p => p.status === "Em Preparo" && !p.prontoEm);
+const emPreparo = lista => lista.filter(p => p.status === "Em Preparo" && !p.prontoEm).reverse();
+let atuais = [];
+
+function imprimir(p){
+  const j = window.open("", "_blank", "width=380,height=600");
+  if (!j) return;
+  j.document.write(`<pre style="font:16px monospace">VIA DA COZINHA\n#${esc(p.numeroPedido)} ${esc(p.cliente)}\n${hora(p)} · ${p.tipoEntrega === "Entrega" ? "ENTREGA" : "RETIRADA"}\n--------------------\n${
+    (p.itens || []).map(i => `${esc(i.qtd)}x ${esc(i.nome)}`).join("\n")}${p.observacoes ? `\n--------------------\nObs: ${esc(p.observacoes)}` : ""}</pre>`);
+  j.document.close(); j.print();
+}
 
 iniciar("cozinha", pedidos => {
-  el("lista").innerHTML = emPreparo(pedidos).map(p => `
-    <article class="cartao">
-      <div class="topo"><strong>#${esc(p.numeroPedido)} · ${esc(p.cliente)}</strong><span>${hora(p)}</span></div>
-      <span class="selo">${p.tipoEntrega === "Entrega" ? "🛵 Entrega" : "🏠 Retirada"}</span>
-      <ul>${(p.itens || []).map(i => `<li><b>${esc(i.qtd)}×</b> ${esc(i.nome)}</li>`).join("")}</ul>
-      ${p.observacoes ? `<p class="obs">Obs: ${esc(p.observacoes)}</p>` : ""}
-      <button type="button" class="principal" data-pronto="${esc(p.id)}">✅ Pronto</button>
-    </article>`).join("") || `<p class="vazio">Nenhum pedido em preparo.</p>`;
+  const lista = emPreparo(pedidos);
+  atuais = lista;
+  el("resumo").textContent = `${lista.length} em preparo · o som toca quando chega pedido novo`;
+  el("lista").innerHTML = lista.map(p => `
+    <div class="oc" data-id="${esc(p.id)}">
+      <div class="h"><span class="grande">#${esc(p.numeroPedido)} · ${esc(p.cliente)}</span><span class="m">${hora(p)}</span></div>
+      <div><span class="tag">${p.tipoEntrega === "Entrega" ? "Entrega" : "Retirada"}</span></div>
+      ${(p.itens || []).map(i => `<div class="it2">${esc(i.qtd)}x ${esc(i.nome)}</div>`).join("")}
+      ${p.observacoes ? `<div class="m aten">“${esc(p.observacoes)}”</div>` : ""}
+      <div class="acts"><button type="button" class="go" data-a="pronto">✅ Pronto</button><button type="button" data-a="print">🖨️ Imprimir</button></div>
+    </div>`).join("") || `<div class="pcard">Nenhum pedido em preparo no momento.</div>`;
 }, pedidos => emPreparo(pedidos).map(p => p.id));
 
 el("lista").addEventListener("click", e => {
-  const id = e.target.closest("[data-pronto]")?.dataset.pronto;
-  if (id) atualizar(id, { prontoEm: new Date().toISOString() });
+  const a = e.target.closest("[data-a]")?.dataset.a;
+  const id = e.target.closest("[data-id]")?.dataset.id;
+  if (a === "pronto") atualizar(id, { prontoEm: new Date().toISOString() });
+  if (a === "print") imprimir(atuais.find(p => p.id === id));
 });

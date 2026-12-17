@@ -1,56 +1,68 @@
-// Tela do entregador: pegar pedidos, seguir a rota e confirmar a entrega.
+// Tela do entregador: o "+" puxa o pedido pelo número; a rota fica só com os pedidos dele.
 import { esc } from "./entrega.js";
 import { iniciar, atualizar, el, hora, avisar } from "./equipe.js";
 
 const real = v => (Number(v) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const entregas = lista => lista.filter(p => p.tipoEntrega === "Entrega");
-const paraPegar = lista => entregas(lista).filter(p => p.status === "Em Preparo");
+const minha = p => p.entregadorId === window.meuId;
+let atuais = [];
 
-function cartao(p, naRota){
+function cartao(p){
   let tel = String(p.telefone || "").replace(/\D/g, "");
   if (tel.length <= 11) tel = "55" + tel;
   const loc = p.localizacao;
-  const destino = loc ? `${Number(loc.lat)},${Number(loc.lng)}` : encodeURIComponent(p.endereco);
+  const destino = loc ? `${Number(loc.lat)},${Number(loc.lng)}` : encodeURIComponent(p.endereco || "");
   const texto = encodeURIComponent("Sou entregador do Disk Dourado, estou indo no seu endereço 🛵");
   return `
-    <article class="cartao">
-      <div class="topo"><strong>#${esc(p.numeroPedido)} · ${esc(p.cliente)}</strong><span>${hora(p)}</span></div>
-      ${naRota ? "" : `<span class="selo ${p.prontoEm ? "ok" : ""}">${p.prontoEm ? "✅ Pronto" : "Em preparo"}</span>`}
-      <p>📍 ${esc(p.endereco)}${p.distanciaKm ? ` · ${Number(p.distanciaKm).toFixed(1)} km` : ""}</p>
-      <p>${(p.itens || []).map(i => `${esc(i.qtd)}× ${esc(i.nome)}`).join(", ")}</p>
-      ${p.observacoes ? `<p class="obs">Obs: ${esc(p.observacoes)}</p>` : ""}
-      <p class="receber">${real(p.total)} · ${esc(p.pagamento)}${p.troco ? ` (troco p/ ${esc(p.troco)})` : ""}</p>
-      ${naRota ? `
-        <div class="botoes">
-          <a href="https://www.google.com/maps/dir/?api=1&destination=${destino}" target="_blank" rel="noopener">🗺️ Mapa</a>
-          <a href="https://wa.me/${tel}?text=${texto}" target="_blank" rel="noopener">💬 WhatsApp</a>
-        </div>
-        <button type="button" class="principal" data-entregue="${esc(p.id)}">Entregue</button>`
-      : `<button type="button" class="principal" data-pegar="${esc(p.id)}">Pegar entrega</button>`}
-    </article>`;
+    <div class="oc" data-id="${esc(p.id)}">
+      <div class="h"><span>#${esc(p.numeroPedido)} · ${esc(p.cliente)}</span><span class="tag ${p.prontoEm ? "" : "warn"}">${p.prontoEm ? "Pronto" : "Em preparo"}</span></div>
+      <div class="m">📍 ${esc(p.endereco)}${p.distanciaKm ? ` · ${Number(p.distanciaKm).toFixed(1)} km` : ""}</div>
+      ${(p.itens || []).map(i => `<div class="it2">${esc(i.qtd)}x ${esc(i.nome)}</div>`).join("")}
+      ${p.pagamento === "Dinheiro" ? `<div class="m aten">💰 ${p.troco ? "Troco para " + esc(p.troco) : "Não precisa de troco"}</div>` : `<div class="m">${esc(p.pagamento)}</div>`}
+      <div class="tot">${real(p.total)}</div>
+      <div class="acts">
+        <a href="https://www.google.com/maps/dir/?api=1&destination=${destino}" target="_blank" rel="noopener">🗺️ Google Maps</a>
+        ${tel.length > 2 ? `<a href="https://wa.me/${tel}?text=${texto}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ""}
+        <button type="button" class="go" data-a="entregue">✅ Entregue</button>
+      </div>
+    </div>`;
 }
 
-let atuais = [];
 iniciar("entrega", pedidos => {
   atuais = pedidos;
-  const rota = entregas(pedidos).filter(p => p.status === "Saiu para Entrega");
   const hoje = new Date().toDateString();
-  const feitas = entregas(pedidos).filter(p => p.entregueEm && new Date(p.entregueEm).toDateString() === hoje);
-  el("resumo").textContent = `Hoje: ${feitas.length} entrega(s) · ${real(feitas.reduce((s, p) => s + (Number(p.taxaEntrega) || 0), 0))} em taxas`;
-  el("rota").innerHTML = rota.map(p => cartao(p, true)).join("") || `<p class="vazio">Nenhuma entrega na rota.</p>`;
-  el("lista").innerHTML = paraPegar(pedidos).map(p => cartao(p, false)).join("") || `<p class="vazio">Nada para pegar agora.</p>`;
-}, pedidos => paraPegar(pedidos).filter(p => p.prontoEm).map(p => p.id));
+  const feitas = entregas(pedidos).filter(p => minha(p) && p.entregueEm && new Date(p.entregueEm).toDateString() === hoje);
+  el("ganho").textContent = real(feitas.reduce((s, p) => s + (Number(p.taxaEntrega) || 0), 0));
+  const rota = entregas(pedidos).filter(p => minha(p) && p.status === "Saiu para Entrega");
+  el("rota").innerHTML = rota.map(cartao).join("") ||
+    `<div class="pcard">Nenhum pedido na rota. Toque no + e digite o número do pedido.</div>`;
+}, () => []);
 
-document.querySelector("main").addEventListener("click", e => {
-  const b = e.target.closest("button");
-  if (b?.dataset.pegar){
-    const p = atuais.find(x => x.id === b.dataset.pegar);
-    if (!p.prontoEm && !confirm("A cozinha ainda não marcou como pronto. Pegar mesmo assim?")) return;
-    atualizar(p.id, { status: "Saiu para Entrega", emRota: true });
-  }
-  if (b?.dataset.entregue && confirm("Confirmar entrega?")){
+el("mais").addEventListener("click", () => {
+  const f = el("form-add");
+  f.hidden = !f.hidden;
+  el("mais").textContent = f.hidden ? "+" : "×";
+  if (!f.hidden) el("num").focus();
+});
+
+el("form-add").addEventListener("submit", e => {
+  e.preventDefault();
+  const n = el("num").value.trim().replace(/^#/, "");
+  const p = entregas(atuais).reverse().find(x => String(x.numeroPedido) === n); // o mais recente com esse número
+  if (!p) return avisar(`Pedido #${n} não encontrado ou não é entrega.`);
+  if (p.status === "Saiu para Entrega" && p.entregadorId && !minha(p)) return avisar("Esse pedido já está com outro entregador.");
+  if (p.status === "Saiu para Entrega" && minha(p)) return avisar("Esse pedido já está na sua rota.");
+  if (p.status !== "Em Preparo" && p.status !== "Saiu para Entrega") return avisar("Esse pedido não está disponível para entrega.");
+  const dados = p.status === "Em Preparo" ? { status: "Saiu para Entrega", emRota: true, entregadorId: window.meuId } : { entregadorId: window.meuId };
+  atualizar(p.id, dados);
+  el("num").value = ""; el("form-add").hidden = true; el("mais").textContent = "+";
+  avisar(`Pedido #${n} na sua rota ✅`);
+});
+
+el("rota").addEventListener("click", e => {
+  if (e.target.closest("[data-a=entregue]") && confirm("Confirmar entrega?")){
     const agora = new Date().toISOString();
-    atualizar(b.dataset.entregue, { status: "Finalizado", entregueEm: agora, finalizadoEm: agora });
-    avisar("Entrega confirmada.");
+    atualizar(e.target.closest("[data-id]").dataset.id, { status: "Finalizado", entregueEm: agora, finalizadoEm: agora });
+    avisar("Entregue ✅");
   }
 });

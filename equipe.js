@@ -2,7 +2,8 @@
 import { db, COL_PEDIDOS } from "./firebase-config.js";
 import { collection, query, orderBy, limit, onSnapshot, updateDoc, doc }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { exigirAcesso, sair, trocarPin } from "./acesso.js";
+import { exigirAcesso, sair } from "./acesso.js";
+import { auth } from "./firebase-config.js";
 
 export const el = id => document.getElementById(id);
 
@@ -36,8 +37,8 @@ export const hora = p => (p.criadoEm?.toDate?.() || new Date()).toLocaleTimeStri
 // desenhar recebe os pedidos (mais antigos primeiro); novos devolve os ids que devem tocar o alerta
 export function iniciar(funcao, desenhar, novos){
   el("btn-sair").addEventListener("click", sair);
-  el("btn-pin").addEventListener("click", trocarPin);
   exigirAcesso([funcao, "admin"], () => {
+    window.meuId = auth.currentUser?.uid;
     el("app").hidden = false;
     let conhecidos = null;
     onSnapshot(query(collection(db, COL_PEDIDOS), orderBy("criadoEm", "desc"), limit(150)), snap => {

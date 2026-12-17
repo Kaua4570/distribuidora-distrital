@@ -92,3 +92,6 @@ body.cliente.com-sacola{ padding-bottom:calc(var(--barra) + 86px); }
 .drawer-voltar{ width:42px; height:42px; border-radius:50%; border:1px solid var(--border-subtle); background:var(--bg-elevated); color:var(--text); font-size:1.5rem; }
 #sugestoes button{ display:block; margin-top:8px; padding:8px 12px; border:none; border-radius:99px; background:var(--bg-input); color:var(--text); font-weight:700; font-size:.82rem; text-align:left; }
 .cliente #btn-ir-checkout{ border-radius:99px; padding:15px; }
+
+/* só os círculos com foto ficam; a fileira de botões embaixo foi removida */
+.cliente .cat-nav{ display:none !important; }
