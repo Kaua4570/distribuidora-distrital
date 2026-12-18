@@ -10,6 +10,7 @@ import {
 import { esc } from "./entrega.js";
 import { exigirAcesso, sair } from "./acesso.js";
 import { iniciarUsuarios } from "./admin-usuarios.js";
+import { iniciarVitrine } from "./admin-vitrine.js";
 import { ligarRelatorios, desenharHoje, desenharRelatorio, desenharClientes } from "./admin-relatorios.js";
 
 import { BEBIDAS_PADRAO, ENERGETICOS_PADRAO } from "./copao.js";
@@ -82,6 +83,7 @@ exigirAcesso(["admin"], () => {
   document.getElementById("app-admin").style.display = "block";
   iniciarListeners();
   iniciarUsuarios((t, erro) => mostrarToast(t, erro));
+  iniciarVitrine((t, erro) => mostrarToast(t, erro));
 });
 document.getElementById("btn-sair").addEventListener("click", sair);
 
@@ -231,6 +233,12 @@ document.getElementById("form-produto").addEventListener("submit", async (e) => 
   if (!nome || !categoriaId || isNaN(preco)){
     return mostrarToast("Preencha nome, categoria e preço.", true);
   }
+  const lerNum = (id) => parseFloat(document.getElementById(id).value.replace(",", ".")) || 0;
+  const precoAntigo = lerNum("produto-preco-antigo");
+  const qtdLevar = Math.round(lerNum("produto-qtd-levar"));
+  const precoLevar = lerNum("produto-preco-levar");
+  if (precoAntigo && precoAntigo <= preco) return mostrarToast("O preço antigo precisa ser maior que o preço atual.", true);
+  if (qtdLevar && (qtdLevar < 2 || !(precoLevar > 0) || precoLevar >= preco)) return mostrarToast("Em 'levando', informe a quantidade (2 ou mais) e um preço cada menor que o atual.", true);
 
   const btnSalvar = document.getElementById("btn-salvar-produto");
   btnSalvar.disabled = true;
@@ -251,6 +259,7 @@ document.getElementById("form-produto").addEventListener("submit", async (e) => 
 
     const dadosProduto = {
       nome, categoriaId, preco, volume, disponivel, temPopup, opcoesPreco,
+      precoAntigo, qtdLevar, precoLevar: qtdLevar ? precoLevar : 0,
       temCopao: document.getElementById("produto-popup").value === "copao",
       copaoGelos: document.getElementById("copao-gelos").value.trim(),
       copaoBebidas: document.getElementById("copao-bebidas").value.trim(),
@@ -519,6 +528,9 @@ function editarProduto(id){
   document.getElementById("produto-categoria").value = p.categoriaId || "";
   document.getElementById("produto-preco").value = p.preco || "";
   document.getElementById("produto-volume").value = p.volume || "";
+  document.getElementById("produto-preco-antigo").value = p.precoAntigo || "";
+  document.getElementById("produto-qtd-levar").value = p.qtdLevar || "";
+  document.getElementById("produto-preco-levar").value = p.precoLevar || "";
   document.getElementById("produto-disponivel").value = p.disponivel !== false ? "true" : "false";
   document.getElementById("produto-popup").value = p.temCopao ? "copao" : String(p.temPopup === true);
   document.getElementById("copao-gelos").value = p.copaoGelos || "";

@@ -37,7 +37,7 @@ service cloud.firestore {
       allow create: if request.resource.data.status == 'Pendente'
         && request.resource.data.keys().hasOnly(['cliente','telefone','tipoEntrega','endereco','localizacao',
              'bairro','distanciaKm','taxaEntrega','pagamento','troco','observacoes','itens','total',
-             'status','criadoEm','numeroPedido'])
+             'status','criadoEm','numeroPedido','desconto','cupom'])
         && request.resource.data.cliente is string && request.resource.data.cliente.size() <= 100
         && request.resource.data.observacoes.size() <= 1000
         && request.resource.data.itens is list && request.resource.data.itens.size() > 0

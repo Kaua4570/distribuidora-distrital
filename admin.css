@@ -5,12 +5,20 @@ body.dono{ --bg:#121212; --bg-elevated:#1f1f1e; --bg-card:#1f1f1e; --bg-input:#2
 .dono .admin-header{ top:0; }
 .dono .admin-header h1{ margin:0; font-size:1.5rem; font-weight:800; }
 .botao-loja{ border:none; border-radius:12px; padding:10px 14px; font-weight:800; background:#15301f; color:#5ccb8f; }
-.botao-loja.fechada{ background:#fde5e2; color:#f4806f; }
+.botao-loja.fechada{ background:#3a1914 !important; color:#f4806f !important; }
 .dono .admin-corpo{ max-width:720px; }
 .dono .admin-tabs{ position:fixed; top:auto; left:0; right:0; bottom:0; gap:0; padding:4px 2px; border-top:1px solid var(--border-subtle); border-bottom:none; z-index:40; }
 .dono .admin-tab{ flex:1; position:relative; padding:6px 0; font-size:.66rem; }
-.dono .admin-tab i{ display:block; font-style:normal; font-size:1.15rem; margin-bottom:2px; }
-.dono .admin-tab.ativa{ background:#3a3012; color:var(--text); }
+.dono .admin-tab i{ display:grid; place-items:center; width:52px; height:30px; margin:0 auto 2px; border-radius:99px; font-style:normal; transition:background .25s, transform .2s; }
+.dono .admin-tab svg{ width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+.dono .admin-tab.ativa{ background:transparent; color:var(--gold-bright); }
+.dono .admin-tab.ativa i{ background:rgba(212,175,55,.22); }
+.dono .admin-tab:active i{ transform:scale(.9); }
+.dono .admin-tabs{ padding-bottom:calc(4px + env(safe-area-inset-bottom)); }
+.cupom-linha{ display:flex; align-items:center; gap:8px; padding:10px 0; border-top:1px solid var(--border-subtle); }
+.cupom-linha > div{ flex:1; min-width:0; }
+.cupom-linha span{ display:block; font-size:.76rem; color:var(--text-muted); }
+.cupom-linha.off strong{ text-decoration:line-through; opacity:.6; }
 #badge-pendentes:not(:empty){ position:absolute; top:2px; left:calc(50% + 6px); min-width:18px; border-radius:9px; background:#d93025; color:#fff; font-size:.65rem; line-height:18px; }
 .dono .painel h2{ color:var(--text); }
 .dono .btn-outline{ color:#d4af37; }
@@ -85,3 +93,6 @@ body.dono{ --bg:#121212; --bg-elevated:#1f1f1e; --bg-card:#1f1f1e; --bg-input:#2
 .dono .admin-header{ background:#121212; }
 .dono .admin-tabs{ background:#1a1a19; }
 .dono .comanda, .dono .painel{ color:var(--text); }
+
+.dono input[type=time]{ width:100%; padding:10px; border-radius:10px; border:1px solid var(--border-subtle); background:var(--bg-input); color:var(--text); font-family:inherit; color-scheme:dark; }
+.dono input[type=date]{ color-scheme:dark; }

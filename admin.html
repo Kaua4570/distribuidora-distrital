@@ -123,6 +123,18 @@
               <label for="produto-preco">Preço (R$)*</label>
               <input type="number" id="produto-preco" step="0.01" min="0" required placeholder="0,00">
             </div>
+            <div class="campo">
+              <label for="produto-preco-antigo">Preço antigo (de R$)</label>
+              <input type="number" id="produto-preco-antigo" step="0.01" min="0" placeholder="Para mostrar o desconto">
+            </div>
+            <div class="campo">
+              <label for="produto-qtd-levar">Levando a partir de (qtd)</label>
+              <input type="number" id="produto-qtd-levar" step="1" min="0" placeholder="Ex: 24">
+            </div>
+            <div class="campo">
+              <label for="produto-preco-levar">Preço cada levando essa qtd (R$)</label>
+              <input type="number" id="produto-preco-levar" step="0.01" min="0" placeholder="Ex: 3,99">
+            </div>
             <div class="campo campo-full">
               <label for="produto-volume">Volume / descrição curta</label>
               <input type="text" id="produto-volume" placeholder="Ex: 350ml, Long Neck, Pacote c/ 6un.">
@@ -224,6 +236,40 @@
       </div>
 
       </details>
+      <details class="ajuste"><summary><strong>Vitrine da loja</strong><span>Capa, frase, horário, entrega grátis, fidelidade</span></summary>
+      <div class="painel">
+        <div class="campo">
+          <label>Foto de capa do topo do site</label>
+          <label class="upload-foto" for="vit-capa">
+            <img id="vit-capa-prev" class="upload-foto-preview" src="" style="display:none">
+            <span class="upload-foto-texto" id="vit-capa-texto">Toque para escolher a foto de capa</span>
+          </label>
+          <input type="file" id="vit-capa" accept="image/*" style="display:none">
+          <button type="button" class="btn btn-ghost btn-sm" id="vit-capa-tirar" style="margin-top:8px">Tirar a capa</button>
+        </div>
+        <div class="campo"><label for="vit-frase">Frase do topo</label><input type="text" id="vit-frase" maxlength="90" placeholder="Ex: Cerveja trincando, gelo e carvão em até 30 minutos"></div>
+        <div class="campo"><label for="vit-tempo">Tempo de entrega (min)</label><input type="text" id="vit-tempo" maxlength="12" placeholder="Ex: 20–35"></div>
+        <div class="campo"><label for="vit-abre">Abre às</label><input type="time" id="vit-abre"></div>
+        <div class="campo"><label for="vit-fecha">Fecha às</label><input type="time" id="vit-fecha"></div>
+        <div class="campo"><label for="vit-auto">Abrir e fechar sozinho pelo horário</label>
+          <select id="vit-auto"><option value="false">Desligado (vale só o botão Loja)</option><option value="true">Ligado</option></select></div>
+        <div class="campo"><label for="vit-gratis">Entrega grátis em pedidos acima de (R$)</label><input type="number" id="vit-gratis" step="0.01" min="0" placeholder="Ex: 150 (vazio = sem entrega grátis)"></div>
+        <div class="campo"><label for="vit-fid-meta">Cartão fidelidade: pedidos para ganhar</label><input type="number" id="vit-fid-meta" min="2" max="20" step="1" placeholder="5"></div>
+        <div class="campo"><label for="vit-fid-premio">Cartão fidelidade: prêmio (vazio = não mostrar o cartão)</label><input type="text" id="vit-fid-premio" maxlength="80" placeholder="Ex: 1 gelo de coco grátis"></div>
+        <button class="btn btn-gold btn-sm" id="btn-salvar-vitrine">Salvar vitrine</button>
+      </div>
+      </details>
+      <details class="ajuste"><summary><strong>Cupons</strong><span>Códigos de desconto</span></summary>
+      <div class="painel">
+        <div class="campo"><label for="cupom-codigo">Código (ex: BEMVINDO)</label><input type="text" id="cupom-codigo" maxlength="20" autocapitalize="characters" autocomplete="off"></div>
+        <div class="campo"><label for="cupom-tipo">Tipo</label><select id="cupom-tipo"><option value="percentual">Porcentagem (%)</option><option value="reais">Valor em reais (R$)</option></select></div>
+        <div class="campo"><label for="cupom-valor">Desconto</label><input type="number" id="cupom-valor" step="0.01" min="0" placeholder="Ex: 10"></div>
+        <div class="campo"><label for="cupom-minimo">Pedido mínimo (R$, opcional)</label><input type="number" id="cupom-minimo" step="0.01" min="0" placeholder="Ex: 50"></div>
+        <button type="button" class="btn btn-gold btn-sm" id="btn-add-cupom">Criar cupom</button>
+        <p class="nota">O primeiro cupom ativo aparece em destaque na tela inicial do site.</p>
+        <div id="lista-cupons"></div>
+      </div>
+      </details>
       <details class="ajuste"><summary><strong>Pagamentos</strong><span>Chave Pix</span></summary>
       <div class="painel">
         <div class="campo">
@@ -271,12 +317,12 @@
   </main>
 
   <nav class="admin-tabs">
-    <button class="admin-tab ativa" data-aba="comandas" data-titulo="Pedidos"><i>🧾</i>Pedidos <span id="badge-pendentes"></span></button>
-    <button class="admin-tab" data-aba="relatorio" data-titulo="Relatório"><i>📊</i>Relatório</button>
-    <button class="admin-tab" data-aba="entregas" data-titulo="Entregas"><i>🛵</i>Entregas</button>
-    <button class="admin-tab" data-aba="produtos" data-titulo="Cardápio"><i>📋</i>Cardápio</button>
-    <button class="admin-tab" data-aba="clientes" data-titulo="Clientes"><i>👤</i>Clientes</button>
-    <button class="admin-tab" data-aba="config" data-titulo="Ajustes"><i>⚙️</i>Ajustes</button>
+    <button class="admin-tab ativa" data-aba="comandas" data-titulo="Pedidos"><i><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></i>Pedidos <span id="badge-pendentes"></span></button>
+    <button class="admin-tab" data-aba="relatorio" data-titulo="Relatório"><i><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></i>Relatório</button>
+    <button class="admin-tab" data-aba="entregas" data-titulo="Entregas"><i><svg viewBox="0 0 24 24"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 17h6l-3-8h4M6 14l-2-5h3"/></svg></i>Entregas</button>
+    <button class="admin-tab" data-aba="produtos" data-titulo="Cardápio"><i><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></i>Cardápio</button>
+    <button class="admin-tab" data-aba="clientes" data-titulo="Clientes"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></i>Clientes</button>
+    <button class="admin-tab" data-aba="config" data-titulo="Ajustes"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></i>Ajustes</button>
   </nav>
 </div>
 

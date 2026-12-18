@@ -63,6 +63,16 @@ function desenhar(){
     </div>` : ""}`;
 }
 
+// cada pedido concluído vale um ponto do cartão fidelidade (guardado neste celular)
+function contarFidelidade(id){
+  try{
+    const lista = JSON.parse(localStorage.getItem("diskdourado_fidelidade")) || [];
+    if (lista.includes(id)) return;
+    localStorage.setItem("diskdourado_fidelidade", JSON.stringify([...lista, id].slice(-200)));
+    window.dispatchEvent(new Event("fidelidade"));
+  } catch(e){ /* sem armazenamento */ }
+}
+
 function escutar(){
   parar?.();
   parar = onSnapshot(doc(db, COL_PEDIDOS, pedido.id), (snap) => {
@@ -74,6 +84,7 @@ function escutar(){
     if (pedido.status === "Finalizado" || pedido.status === "Cancelado"){
       pedido.finalizado = Date.parse(d.entregueEm || d.finalizadoEm) || pedido.finalizado || Date.now();
     } else delete pedido.finalizado;
+    if (pedido.status === "Finalizado") contarFidelidade(pedido.id);
     guardar();
     desenhar();
   }, (err) => console.error("Erro ao acompanhar o pedido:", err));

@@ -36,3 +36,11 @@ Se algo der "sem acesso", confira se os e-mails estão escritos exatamente como 
 - Cada aparelho fica logado até tocar em **Sair**.
 - Para tirar o acesso de alguém: **Ajustes → Usuários e PINs → Remover**.
 - Os preços do pedido vêm do aparelho do cliente: confira o total antes de aceitar.
+
+## Novidades (vitrine, ofertas e cupons)
+
+1. **Publique as regras de novo** (Firestore → Regras → colar o `firestore.rules` deste zip → Publicar). O pedido agora leva dois campos novos (`desconto` e `cupom`); sem as regras novas o Firebase recusa o pedido.
+2. **Ajustes → Vitrine da loja:** foto de capa, frase, tempo de entrega, horário (abrir/fechar sozinho), entrega grátis acima de R$ X e cartão fidelidade (o cartão só aparece no Perfil do cliente se você escrever o prêmio).
+3. **Ajustes → Cupons:** crie códigos (porcentagem ou reais, com pedido mínimo). O primeiro cupom ativo aparece em destaque na tela inicial.
+4. **Cardápio → produto:** "Preço antigo" mostra o preço riscado e o selo de desconto; "Levando a partir de" + "Preço cada" cria o "leve mais, pague menos". Produtos assim entram na seção **Em oferta** e nos balões Ofertas e Leve mais.
+5. Com a loja **fechada** (botão Loja ou horário), o cliente vê o cardápio, mas não consegue finalizar o pedido.

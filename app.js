@@ -21,6 +21,8 @@ let carrinho   = {};   // { chave: { produto, qtd, preco, nome } }
 let termoBusca = "";
 let catBusca = null;   // categoria escolhida na tela Buscar
 let whatsappLoja = WHATSAPP_LOJA_PADRAO;
+let cupomAplicado = null;  // cupom digitado ou tocado no cartão da tela inicial
+let ofertaFiltro = null;   // null = todas as ofertas, "levar" = só "leve mais"
 
 // ---------------- Elementos ----------------
 const elCatNav       = document.getElementById("cat-nav");
@@ -35,6 +37,14 @@ const elCheckoutTotal = document.getElementById("checkout-total");
 const elOverlay      = document.getElementById("overlay");
 const elStatusLoja   = document.getElementById("status-loja");
 const elToast        = document.getElementById("toast");
+
+// ---------------- Ofertas ----------------
+const descPct  = (p) => Number(p.precoAntigo) > Number(p.preco) ? Math.round((1 - p.preco / p.precoAntigo) * 100) : 0;
+const levarPct = (p) => p.qtdLevar >= 2 && p.precoLevar > 0 && p.precoLevar < p.preco ? Math.round((1 - p.precoLevar / p.preco) * 100) : 0;
+const maxPct   = (p) => Math.max(descPct(p), levarPct(p));
+const emOferta = (p) => maxPct(p) > 0 && p.visivel !== false && p.disponivel !== false && !p.temCopao && !p.temPopup;
+// preço de cada unidade: cai para o preço "levando X" quando a quantidade é atingida
+const precoUnit = (p, qtd) => levarPct(p) && qtd >= p.qtdLevar ? Number(p.precoLevar) : Number(p.preco);
 
 // ---------------- Utilitários ----------------
 function formatarReal(v){
@@ -98,13 +108,98 @@ onSnapshot(doc(db, "config", "loja"), (snap) => {
   configLoja = cfg;
   atualizarCheckout();
   whatsappLoja = cfg.whatsapp || WHATSAPP_LOJA_PADRAO;
+  if (cupomAplicado) cupomAplicado = cupomPorCodigo(cupomAplicado.codigo) || null; // cupom pausado ou apagado sai da sacola
   renderResumoLoja();
+  renderVitrine();
+  renderProdutos();
   atualizarUICarrinho();
-  const aberta = cfg.aberta !== false;
+  atualizarStatus();
+}, (err) => console.error("Erro ao carregar status da loja:", err));
+
+// ---------------- Horário / status ----------------
+function lojaAbertaAgora(){
+  if (configLoja.aberta === false) return false;
+  if (configLoja.horarioAuto && configLoja.horaAbre && configLoja.horaFecha){
+    const min = (h) => { const [a, b] = h.split(":").map(Number); return a * 60 + b; };
+    const agora = new Date(); const n = agora.getHours() * 60 + agora.getMinutes();
+    const abre = min(configLoja.horaAbre), fecha = min(configLoja.horaFecha);
+    return abre <= fecha ? n >= abre && n < fecha : n >= abre || n < fecha;
+  }
+  return true;
+}
+function atualizarStatus(){
+  const aberta = lojaAbertaAgora();
   elStatusLoja.classList.toggle("aberta", aberta);
   elStatusLoja.classList.toggle("fechada", !aberta);
-  elStatusLoja.innerHTML = `<span class="status-dot"></span> ${aberta ? "Loja aberta" : "Loja fechada no momento"}`;
-}, (err) => console.error("Erro ao carregar status da loja:", err));
+  elStatusLoja.innerHTML = `<span class="status-dot"></span> ${aberta ? "Aberto agora" : "Fechado agora"}`;
+  const aviso = document.getElementById("aviso-fechada");
+  aviso.hidden = aberta;
+  const abre = configLoja.horarioAuto && configLoja.aberta !== false && configLoja.horaAbre;
+  aviso.innerHTML = aberta ? "" : `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>A loja está fechada agora.${abre ? ` Abre às ${esc(configLoja.horaAbre)}.` : ""} Você pode ver o cardápio à vontade.</span>`;
+}
+setInterval(atualizarStatus, 60000);
+
+// capa, frase, entrega grátis, cupom em destaque e cartão fidelidade
+function renderVitrine(){
+  const hero = document.querySelector(".hero");
+  hero.classList.toggle("com-capa", Boolean(configLoja.capaUrl));
+  hero.style.setProperty("--capa", configLoja.capaUrl ? `url("${configLoja.capaUrl}")` : "none");
+  if (configLoja.frase) document.getElementById("frase-loja").textContent = configLoja.frase;
+
+  const gratis = Number(configLoja.entregaGratisAcima) || 0;
+  const aviso = document.getElementById("aviso-gratis");
+  aviso.hidden = !gratis;
+  aviso.innerHTML = gratis ? `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 17h6l-3-8h4M6 14l-2-5h3"/></svg>Entrega grátis em pedidos acima de ${formatarReal(gratis)}` : "";
+
+  const c = (configLoja.cupons || []).find(x => x.ativo !== false);
+  const caixa = document.getElementById("cupom-destaque");
+  caixa.hidden = !c;
+  if (c){
+    const desc = c.tipo === "reais" ? formatarReal(c.valor) : `${Number(c.valor)}%`;
+    caixa.dataset.codigo = c.codigo;
+    caixa.innerHTML = `<span class="cupom-icone">${c.tipo === "reais" ? "R$" : "%"}</span>
+      <span class="cupom-texto"><strong>${esc(desc)} de desconto</strong><small>${c.minimo > 0 ? `Em pedidos a partir de ${formatarReal(c.minimo)}` : "Em todos os pedidos"}</small></span>
+      <span class="cupom-codigo">${esc(c.codigo)}</span>`;
+  }
+  renderFidelidade();
+}
+
+// ---------------- Cupom ----------------
+function cupomPorCodigo(texto){
+  const cod = String(texto || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return (configLoja.cupons || []).find(c => c.ativo !== false && c.codigo === cod);
+}
+function descontoCupom(){
+  if (!cupomAplicado) return 0;
+  const sub = totalCarrinho();
+  if (sub < (Number(cupomAplicado.minimo) || 0)) return 0;
+  const d = cupomAplicado.tipo === "reais" ? Number(cupomAplicado.valor) : sub * Number(cupomAplicado.valor) / 100;
+  return Math.round(Math.min(d, sub) * 100) / 100;
+}
+const subtotalLiquido = () => totalCarrinho() - descontoCupom();
+const entregaGratis = () => (Number(configLoja.entregaGratisAcima) || 0) > 0 && subtotalLiquido() >= Number(configLoja.entregaGratisAcima);
+
+function aplicarCupom(c){
+  cupomAplicado = c;
+  atualizarUICarrinho();
+}
+document.getElementById("cupom-destaque").addEventListener("click", (e) => {
+  const c = cupomPorCodigo(e.currentTarget.dataset.codigo);
+  if (!c) return;
+  document.getElementById("cupom-input").value = c.codigo;
+  aplicarCupom(c);
+  mostrarToast(`Cupom ${c.codigo} aplicado! O desconto aparece na sacola.`);
+});
+document.getElementById("cupom-aplicar").addEventListener("click", () => {
+  if (cupomAplicado){ cupomAplicado = null; document.getElementById("cupom-input").value = ""; return atualizarUICarrinho(); }
+  const c = cupomPorCodigo(document.getElementById("cupom-input").value);
+  if (!c) return mostrarCupomMsg("Cupom inválido ou expirado.", true);
+  aplicarCupom(c);
+});
+function mostrarCupomMsg(texto, erro){
+  const el = document.getElementById("cupom-msg");
+  el.textContent = texto; el.classList.toggle("erro", Boolean(erro));
+}
 
 // ============================================================
 // RENDER — navegação de categorias
@@ -129,11 +224,22 @@ function renderCirculos(){
       .sort((a,b) => (a.ordem||0) - (b.ordem||0))
       .find(p => p.imagemUrl) })).filter(x => produtos.some(p => p.categoriaId === x.cat.id && p.visivel !== false));
   const caixa = document.getElementById("cat-circulos");
-  caixa.innerHTML = itens.map(({cat, p}) =>
+  const ofertas = produtos.filter(emOferta).sort((a, b) => maxPct(b) - maxPct(a));
+  const levar = ofertas.filter(p => levarPct(p) > 0);
+  const especial = (lista, id, nome, pct, classe) => lista.length
+    ? `<button type="button" class="${classe}" data-oferta="${id}"><i>${lista.find(p => p.imagemUrl) ? `<img src="${esc(lista.find(p => p.imagemUrl).imagemUrl)}" alt="">` : "🏷️"}<b>-${pct}%</b></i><span>${nome}</span></button>` : "";
+  caixa.innerHTML = especial(ofertas, "todas", "Ofertas", maxPct(ofertas[0] || {}), "circ-oferta")
+    + especial(levar, "levar", "Leve mais", Math.max(0, ...levar.map(levarPct)), "circ-levar")
+    + itens.map(({cat, p}) =>
     `<button type="button" data-cat="${esc(cat.id)}"><i>${p ? `<img src="${esc(p.imagemUrl)}" alt="">` : "🍾"}</i><span>${esc(cat.nome)}</span></button>`
   ).join("");
-  caixa.querySelectorAll("button").forEach(b => b.addEventListener("click", () =>
+  caixa.querySelectorAll("[data-cat]").forEach(b => b.addEventListener("click", () =>
     document.getElementById(`cat-${b.dataset.cat}`)?.scrollIntoView({ behavior: "smooth", block: "start" })));
+  caixa.querySelectorAll("[data-oferta]").forEach(b => b.addEventListener("click", () => {
+    ofertaFiltro = b.dataset.oferta === "levar" ? "levar" : null;
+    renderProdutos();
+    document.getElementById("ofertas")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }));
 }
 
 // taxa e pedido mínimo, só o que o painel já tiver configurado
@@ -141,12 +247,15 @@ function renderResumoLoja(){
   const precos = (configLoja.faixasEntrega || []).map(f => Number(f.preco));
   const taxa = configLoja.taxaZeroAtiva ? 0 : precos.length ? Math.max(Math.min(...precos), Number(configLoja.taxaMinima) || 0) : null;
   const itens = [];
+  if (configLoja.tempoEntrega) itens.push([esc(configLoja.tempoEntrega), "min de entrega"]);
   if (taxa !== null) itens.push([taxa ? formatarReal(taxa) : "Grátis", taxa ? "taxa a partir de" : "entrega"]);
   if (Number(configLoja.pedidoMinimo) > 0) itens.push([formatarReal(configLoja.pedidoMinimo), "pedido mínimo"]);
   const caixa = document.getElementById("resumo-loja");
   caixa.hidden = !itens.length;
   caixa.innerHTML = itens.map(([v, t]) => `<div><strong>${v}</strong>${t}</div>`).join("");
   document.getElementById("perfil-whatsapp").href = `https://wa.me/${whatsappLoja}`;
+  const n = String(whatsappLoja).replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "");
+  document.getElementById("perfil-numero").textContent = n.length >= 10 ? `(${n.slice(0, 2)}) ${n.slice(2, n.length - 4)}-${n.slice(-4)}` : n;
 }
 renderResumoLoja();
 
@@ -211,6 +320,7 @@ function renderProdutos(){
       </section>`;
   });
 
+  if (!naBusca && !busca) htmlFinal = ofertasHTML() + htmlFinal;
   elCategoriasBox.innerHTML = totalVisiveis > 0
     ? htmlFinal
     : `<p class="sem-resultados">Nenhum produto encontrado para "${esc(termoBusca)}".</p>`;
@@ -218,6 +328,60 @@ function renderProdutos(){
   // religa observers e eventos
   document.querySelectorAll(".categoria-secao").forEach(sec => observadorSecoes.observe(sec));
   ligarEventosCards();
+}
+
+const reaisPartes = (v) => { const [i, c] = Number(v).toFixed(2).split("."); return `<span class="rs">R$</span><b>${i}</b><span class="cent">,${c}</span>`; };
+function acaoOferta(p){
+  const q = carrinho[p.id]?.qtd || 0;
+  return q > 0
+    ? `<div class="qtd-seletor oferta-qtd"><button data-acao="menos">−</button><span>${q}</span><button data-acao="mais">+</button></div>`
+    : `<button class="btn-add-card" data-acao="adicionar" aria-label="Adicionar ${esc(p.nome)}">+</button>`;
+}
+function ofertaInfo(p){
+  const d = descPct(p), l = levarPct(p);
+  const selo = l && d ? `até -${maxPct(p)}%` : `-${maxPct(p)}%`;
+  const preco = l
+    ? `<div class="of-un">${d ? `de <s>${formatarReal(p.precoAntigo)}</s> por ` : ""}${formatarReal(p.preco)} a unidade</div><div class="of-preco">${reaisPartes(p.precoLevar)}</div><div class="of-econ">cada, levando ${p.qtdLevar} ou mais</div>`
+    : `<div class="of-un">de <s>${formatarReal(p.precoAntigo)}</s></div><div class="of-preco">${reaisPartes(p.preco)}</div><div class="of-econ">Economize ${formatarReal(p.precoAntigo - p.preco)}</div>`;
+  return { selo, preco };
+}
+function ofertasHTML(){
+  let lista = produtos.filter(emOferta);
+  if (ofertaFiltro === "levar") lista = lista.filter(p => levarPct(p) > 0);
+  lista.sort((a, b) => maxPct(b) - maxPct(a));
+  if (!lista.length) return "";
+  const [topo, ...resto] = lista;
+  const t = ofertaInfo(topo);
+  const foto = (p) => `<img class="of-foto" src="${esc(p.imagemUrl || "")}" alt="${esc(p.nome)}" loading="lazy">`;
+  return `<section class="ofertas" id="ofertas">
+    <h2 class="ofertas-titulo">${ofertaFiltro === "levar" ? "Leve mais" : "Em oferta"}</h2>
+    <p class="ofertas-sub">${lista.length} oferta${lista.length > 1 ? "s" : ""} · maior desconto primeiro</p>
+    <div class="card-produto oferta-destaque" data-id="${esc(topo.id)}">
+      ${foto(topo)}
+      <div class="of-corpo">
+        <span class="selo-desc">${t.selo}</span>
+        <small class="of-top">Maior desconto de hoje</small>
+        <div class="of-nome">${esc(topo.nome)}</div>
+        ${t.preco}
+        <div class="of-acao">${acaoOferta(topo)}</div>
+      </div>
+    </div>
+    ${resto.length ? `<div class="ofertas-grid">${resto.map(p => { const o = ofertaInfo(p); return `
+      <div class="card-produto oferta-card" data-id="${esc(p.id)}">
+        <div class="of-foto-caixa">${foto(p)}<div class="of-acao">${acaoOferta(p)}</div></div>
+        <span class="selo-desc">${o.selo}</span>
+        <div class="of-nome">${esc(p.nome)}</div>
+        ${o.preco}
+      </div>`; }).join("")}</div>` : ""}
+  </section>`;
+}
+
+function precoHTML(p){
+  if (precosPopup(p).length) return "A partir de " + formatarReal(Math.min(...precosPopup(p)));
+  const d = descPct(p), l = levarPct(p);
+  return (d ? `<s class="preco-antigo">${formatarReal(p.precoAntigo)}</s> ` : "") + formatarReal(p.preco)
+    + (d ? ` <em class="tag-desc">-${d}%</em>` : "")
+    + (l ? `<small class="levar-nota">${formatarReal(p.precoLevar)} cada levando ${p.qtdLevar}+</small>` : "");
 }
 
 function cardProdutoHTML(p){
@@ -232,7 +396,7 @@ function cardProdutoHTML(p){
       <div class="card-produto-info">
         <div class="card-produto-nome">${p.nome}</div>
         ${p.volume && !copao ? `<div class="card-produto-vol">${p.volume}</div>` : ""}
-        ${copao ? "" : `<div class="card-produto-preco">${precosPopup(p).length ? "A partir de " + formatarReal(Math.min(...precosPopup(p))) : formatarReal(p.preco)}</div>`}
+        ${copao ? "" : `<div class="card-produto-preco">${precoHTML(p)}</div>`}
         ${!disponivel ? `<div class="card-produto-esgotado-tag">ESGOTADO</div>` : copao ? "" : `
         <div class="card-produto-acao">
           ${qtdAtual > 0 ? `
@@ -280,7 +444,7 @@ function alterarQtd(produto, delta){
   const atual = carrinho[produto.id]?.qtd || 0;
   const nova = Math.max(0, atual + delta);
   if (nova === 0) delete carrinho[produto.id];
-  else carrinho[produto.id] = { produto, qtd: nova, preco: Number(produto.preco), nome: produto.nome };
+  else carrinho[produto.id] = { produto, qtd: nova, preco: precoUnit(produto, nova), nome: produto.nome };
 
   renderProdutos();
   atualizarUICarrinho();
@@ -342,6 +506,7 @@ document.getElementById("opcoes-adicionar").addEventListener("click", () => {
 function mudarItem(chave, delta){
   const item = carrinho[chave];
   item.qtd += delta;
+  if (item.qtd > 0 && chave === item.produto.id) item.preco = precoUnit(item.produto, item.qtd);
   if (item.qtd <= 0) delete carrinho[chave];
   renderProdutos();
   atualizarUICarrinho();
@@ -372,11 +537,24 @@ function atualizarUICarrinho(){
 
   elCarrinhoFlut.classList.toggle("visivel", qtd > 0);
   elCarrinhoQtd.textContent = qtd;
-  elCarrinhoTotalBadge.textContent = formatarReal(total);
-  elDrawerTotal.textContent = formatarReal(total);
+  const liquido = subtotalLiquido(), desconto = descontoCupom();
+  elCarrinhoTotalBadge.textContent = formatarReal(liquido);
+  elDrawerTotal.textContent = formatarReal(liquido);
+  document.getElementById("linha-desconto").hidden = !desconto;
+  document.getElementById("drawer-desconto").textContent = "−" + formatarReal(desconto);
+  document.getElementById("desconto-codigo").textContent = cupomAplicado ? `(${cupomAplicado.codigo})` : "";
+  const botaoCupom = document.getElementById("cupom-aplicar");
+  botaoCupom.textContent = cupomAplicado ? "Remover" : "Aplicar";
+  document.getElementById("cupom-input").disabled = Boolean(cupomAplicado);
+  if (!cupomAplicado) mostrarCupomMsg("");
+  else if (!desconto) mostrarCupomMsg(`O cupom ${cupomAplicado.codigo} vale em pedidos a partir de ${formatarReal(cupomAplicado.minimo)}.`, true);
+  else mostrarCupomMsg(`✅ Cupom ${cupomAplicado.codigo} aplicado: −${formatarReal(desconto)}`);
   document.body.classList.toggle("com-sacola", qtd > 0);
+  const gratisAcima = Number(configLoja.entregaGratisAcima) || 0;
   document.getElementById("aviso-minimo").textContent = faltaPedidoMinimo()
-    ? `Faltam ${formatarReal(configLoja.pedidoMinimo - total)} para entrega` : "";
+    ? `Faltam ${formatarReal(configLoja.pedidoMinimo - total)} para entrega`
+    : gratisAcima > 0 ? (liquido >= gratisAcima ? "Entrega grátis garantida 🎉" : `Faltam ${formatarReal(gratisAcima - liquido)} para entrega grátis`) : "";
+  elCarrinhoQtd.classList.remove("pulo"); void elCarrinhoQtd.offsetWidth; elCarrinhoQtd.classList.add("pulo");
   renderSugestoes();
   atualizarCheckout();
 
@@ -413,6 +591,7 @@ function atualizarUICarrinho(){
 elCarrinhoFlut.addEventListener("click", () => abrirDrawer("drawer-carrinho"));
 document.getElementById("btn-ir-checkout").addEventListener("click", () => {
   if (qtdTotalCarrinho() === 0) return mostrarToast("Sua sacola está vazia.", true);
+  if (!lojaAbertaAgora()) return mostrarToast("A loja está fechada agora. Você pode montar a sacola e pedir quando abrirmos.", true);
   fecharTodosDrawers();
   mostrarEtapa("tipo");
   setTimeout(() => abrirDrawer("drawer-checkout"), 180);
@@ -459,7 +638,7 @@ function dadosEntrega(){
   const loja = configLoja.lojaLocalizacao;
   if (marcado("tipo") !== "Entrega" || !loja || !localizacaoCliente) return null;
   const km = calcularDistanciaKm(loja.lat, loja.lng, localizacaoCliente.lat, localizacaoCliente.lng);
-  return { km, taxa: calcularTaxa(km, configLoja) };
+  return { km, taxa: entregaGratis() ? 0 : calcularTaxa(km, configLoja) };
 }
 
 function montarPagamentos(){
@@ -477,14 +656,14 @@ function atualizarCheckout(){
   campo("info-entrega").textContent = !entrega ? "" :
     !configLoja.lojaLocalizacao ? "⚠️ A entrega está indisponível no momento. Fale com a loja ou escolha retirada." :
     foraDaArea(dados) ? `⚠️ ${MSG_FORA_DA_AREA}` :
-    dados ? `Distância: ${dados.km.toFixed(1)} km · Taxa de entrega: ${formatarReal(dados.taxa)}` :
+    dados ? `Distância: ${dados.km.toFixed(1)} km · Taxa de entrega: ${dados.taxa ? formatarReal(dados.taxa) : "grátis 🎉"}` :
     "Toque em “Usar minha localização” para calcular a taxa.";
 
   const pagamento = marcado("pagamento");
   campo("campo-pix").style.display = pagamento === "PIX" && configLoja.chavePix ? "" : "none";
   campo("pix-chave").textContent = configLoja.chavePix || "";
   campo("campo-troco").style.display = pagamento === "Dinheiro" ? "" : "none";
-  elCheckoutTotal.textContent = formatarReal(totalCarrinho() + (foraDaArea(dados) ? 0 : dados?.taxa || 0));
+  elCheckoutTotal.textContent = formatarReal(subtotalLiquido() + (foraDaArea(dados) ? 0 : dados?.taxa || 0));
 }
 
 function marcarSelecionadas(){
@@ -592,6 +771,24 @@ campo("form-perfil").addEventListener("input", (e) => {
 campo("form-perfil").addEventListener("submit", (e) => e.preventDefault());
 preencherComPerfil();
 
+// ---------------- Cartão fidelidade (conta os pedidos concluídos neste celular) ----------------
+function renderFidelidade(){
+  const premio = String(configLoja.fidelidadePremio || "").trim();
+  const caixa = document.getElementById("cartao-fidelidade");
+  caixa.hidden = !premio;
+  if (!premio) return;
+  const meta = Math.min(20, Math.max(2, Number(configLoja.fidelidadeMeta) || 5));
+  let feitos = 0;
+  try{ feitos = (JSON.parse(localStorage.getItem("diskdourado_fidelidade")) || []).length; } catch(e){ /* sem armazenamento */ }
+  const marcados = feitos === 0 ? 0 : ((feitos - 1) % meta) + 1;
+  document.getElementById("fid-texto").innerHTML = `A cada <b>${meta}</b> pedidos concluídos você ganha: <b>${esc(premio)}</b>`;
+  document.getElementById("fid-bolas").innerHTML = Array.from({ length: meta }, (_, i) => `<i class="${i < marcados ? "cheia" : ""}">${i < marcados ? "✓" : i + 1}</i>`).join("");
+  document.getElementById("fid-nota").textContent = marcados === meta
+    ? "🎁 Cartão completo! Avise a loja no próximo pedido para receber o prêmio."
+    : `${marcados} de ${meta} pedidos. Faltam ${meta - marcados}.`;
+}
+window.addEventListener("fidelidade", renderFidelidade);
+
 // ============================================================
 // ENVIO DO PEDIDO
 // ============================================================
@@ -623,6 +820,7 @@ campo("form-checkout").addEventListener("submit", async (e) => {
   if (!nome) return mostrarToast("Por favor, informe seu nome.", true);
   if (telefone.replace(/\D/g, "").length < 10) return mostrarToast("Informe o telefone com DDD.", true);
   if (qtdTotalCarrinho() === 0) return mostrarToast("Sua sacola está vazia.", true);
+  if (!lojaAbertaAgora()) return mostrarToast("A loja está fechada agora.", true);
   if (tipo === "Entrega" && !dados) return mostrarToast("Marque sua localização para calcular a entrega.", true);
 
   if (tipo === "Entrega" && foraDaArea(dados)) return mostrarToast(MSG_FORA_DA_AREA, true);
@@ -653,7 +851,9 @@ campo("form-checkout").addEventListener("submit", async (e) => {
     troco: pagamento === "Dinheiro" ? campo("cli-troco").value.trim() : "",
     observacoes: campo("cli-obs").value.trim(),
     itens,
-    total: totalCarrinho() + taxa,
+    total: subtotalLiquido() + taxa,
+    desconto: descontoCupom(),
+    cupom: descontoCupom() ? cupomAplicado.codigo : "",
     status: "Pendente",
     criadoEm: serverTimestamp()
   };
@@ -679,6 +879,8 @@ campo("form-checkout").addEventListener("submit", async (e) => {
     if (campo(id).value.trim()) guardarPerfil(id, campo(id).value.trim()); // retirada não apaga o endereço salvo
   });
   carrinho = {};
+  cupomAplicado = null;
+  document.getElementById("cupom-input").value = "";
   localizacaoCliente = null;
   form.reset();
   preencherComPerfil();
@@ -706,7 +908,8 @@ function linkWhatsApp(p){
     `*Pagamento:* ${p.pagamento}${p.troco ? ` (troco para ${p.troco})` : ""}`,
     `*ITENS:*`,
     ...p.itens.map(it => `- ${it.qtd}x ${it.nome} (${formatarReal(it.preco * it.qtd)})`),
-    p.tipoEntrega === "Entrega" ? `*Taxa de entrega:* ${formatarReal(p.taxaEntrega)}` : "",
+    p.cupom ? `*Cupom ${p.cupom}:* -${formatarReal(p.desconto)}` : "",
+    p.tipoEntrega === "Entrega" ? `*Taxa de entrega:* ${p.taxaEntrega ? formatarReal(p.taxaEntrega) : "grátis"}` : "",
     `*TOTAL: ${formatarReal(p.total)}*`,
     p.observacoes ? `*Obs:* ${p.observacoes}` : ""
   ];
