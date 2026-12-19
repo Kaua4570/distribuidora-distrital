@@ -8,7 +8,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 import { esc } from "./entrega.js";
-import { exigirAcesso, sair } from "./acesso.js";
+import { exigirAcesso, sair } from "./acesso.js?v=3";
 import { iniciarUsuarios } from "./admin-usuarios.js";
 import { iniciarVitrine } from "./admin-vitrine.js";
 import { ligarRelatorios, desenharHoje, desenharRelatorio, desenharClientes } from "./admin-relatorios.js";
@@ -640,7 +640,7 @@ async function mudarStatus(id, status, extra = {}){
 
 function itensHTML(p){
   return (p.itens || []).map(it =>
-    `<div class="comanda-item-linha"><span><b>${esc(it.qtd)}×</b> ${esc(it.nome)}</span><span>${formatarReal(it.preco * it.qtd)}</span></div>`
+    `<div class="comanda-item-linha"><span><b>${esc(it.qtd)}×</b> ${esc(it.nome)}${it.obs ? `<small class="obs-adm">📝 ${esc(it.obs)}</small>` : ""}</span><span>${formatarReal(it.preco * it.qtd)}</span></div>`
   ).join("") + (p.taxaEntrega ? `<div class="comanda-item-linha"><span>Entrega</span><span>${formatarReal(p.taxaEntrega)}</span></div>` : "");
 }
 function detalhesHTML(p){
@@ -692,7 +692,7 @@ function renderPedidos(){
       <div class="selos"><span>${p.tipoEntrega === "Entrega" ? "🛵 Entrega" : "🏠 Retirada"}</span><span>${esc(p.pagamento || "-")}</span>
         ${p.status === "Cancelado" ? `<span class="selo-perigo">Cancelado</span>` : ""}${p.prontoEm && situacao(p) === "Em Preparo" ? `<span class="selo-ok">✅ Pronto</span>` : ""}</div>
       <details ${abertos.has(p.id) ? "open" : ""}>
-        <summary>${(p.itens || []).map(it => `${esc(it.qtd)}× ${esc(it.nome)}`).join(", ")}<b>${formatarReal(p.total)}</b></summary>
+        <summary>${(p.itens || []).map(it => `${esc(it.qtd)}× ${esc(it.nome)}${it.obs ? ` (${esc(it.obs)})` : ""}`).join(", ")}<b>${formatarReal(p.total)}</b></summary>
         ${detalhesHTML(p)}
         <label class="corrigir">Corrigir situação
           <select>${ORDEM_STATUS.map(s => `<option ${situacao(p) === s ? "selected" : ""}>${s}</option>`).join("")}</select></label>
@@ -923,7 +923,7 @@ function renderRota(){
         <div class="comanda-cliente">#${esc(p.numeroPedido)} · ${esc(p.cliente)}</div>
         <div class="comanda-info-linha">📞 ${esc(p.telefone || "-")}</div>
         <div class="comanda-info-linha">📍 ${esc(p.endereco)}${p.distanciaKm ? ` · ${Number(p.distanciaKm).toFixed(1)} km` : ""}</div>
-        <div class="comanda-itens">${(p.itens || []).map(it => `<div>${esc(it.qtd)}x ${esc(it.nome)}</div>`).join("")}</div>
+        <div class="comanda-itens">${(p.itens || []).map(it => `<div>${esc(it.qtd)}x ${esc(it.nome)}${it.obs ? `<br><small class="obs-adm">📝 ${esc(it.obs)}</small>` : ""}</div>`).join("")}</div>
         ${p.observacoes ? `<div class="comanda-obs">Obs: ${esc(p.observacoes)}</div>` : ""}
         <div class="comanda-info-linha">💳 ${esc(p.pagamento)}${p.pagamento === "Dinheiro" ? ` · ${p.troco ? "troco para " + esc(p.troco) : "sem troco"}` : ""}</div>
         <div class="comanda-total"><span>Total</span><span>${formatarReal(p.total)}</span></div>

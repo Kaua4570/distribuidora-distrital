@@ -2,6 +2,7 @@
 // Some 2 h depois do pedido, ou 30 min depois de finalizado (o que vier primeiro).
 import { db, COL_PEDIDOS } from "./firebase-config.js";
 import { esc } from "./entrega.js";
+import { ANIMACOES, etapaDoPedido } from "./pedido-anim.js";
 import { doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const CHAVE = "diskdourado_pedido";
@@ -14,6 +15,7 @@ let parar = null;
 let detalhes = null; // documento do pedido no banco
 
 const tela = document.getElementById("tela-pedido");
+const barra = document.getElementById("trackbar");
 const aba = document.getElementById("nav-pedidos");
 const vazio = tela.innerHTML;
 const reais = v => (Number(v) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -30,6 +32,23 @@ function encerrar(){
   guardar();
   tela.innerHTML = vazio;
   aba.classList.remove("tem-pedido");
+  desenharBarra();
+}
+
+// barra fixa "Pedido em andamento" nas telas Início e Buscar; tocar leva para a tela Pedidos
+function desenharBarra(){
+  const ativo = pedido && pedido.status !== "Finalizado" && !venceu();
+  barra.hidden = !ativo;
+  document.body.classList.toggle("com-pedido", Boolean(ativo));
+  if (!ativo) return;
+  const cancelado = pedido.status === "Cancelado";
+  const chave = etapaDoPedido(pedido.status, detalhes?.prontoEm);
+  const titulo = cancelado ? "Pedido cancelado" : { recebido: "A loja recebeu", preparando: "Preparando seu pedido", pronto: "Seu pedido está pronto", saiu: "Saiu para entrega" }[chave];
+  barra.className = "trackbar" + (cancelado ? " cancelado" : "");
+  barra.innerHTML = `<button type="button" aria-label="Ver o andamento do pedido">
+    <span class="tb-anim">${cancelado ? "" : ANIMACOES[chave]}</span>
+    <span class="tb-texto"><small><i class="tb-ponto"></i>Pedido #${Number(pedido.numero)} em andamento</small><strong>${esc(titulo)}</strong></span>
+    <span class="tb-seta">›</span></button>`;
 }
 
 function desenhar(){
@@ -44,10 +63,14 @@ function desenhar(){
   const d = detalhes;
 
   aba.classList.toggle("tem-pedido", !cancelado && pedido.status !== "Finalizado");
+  const chave = etapaDoPedido(pedido.status, d?.prontoEm);
   tela.innerHTML = `
     <div class="pedido-destaque ${cancelado ? "cancelado" : ""}">
-      <small>Pedido #${Number(pedido.numero)}</small>
-      <strong>${cancelado ? "Pedido cancelado" : pedido.status === "Em Preparo" && d?.prontoEm ? "Seu pedido está pronto" : passos[atual][1]}</strong>
+      <div class="pd-texto">
+        <small>Pedido #${Number(pedido.numero)}</small>
+        <strong>${cancelado ? "Pedido cancelado" : pedido.status === "Em Preparo" && d?.prontoEm ? "Seu pedido está pronto" : passos[atual][1]}</strong>
+      </div>
+      ${cancelado ? "" : `<div class="pd-anim" data-etapa="${chave}">${ANIMACOES[chave]}</div>`}
       ${cancelado ? `<p>${d?.motivoRecusa ? "Motivo: " + esc(d.motivoRecusa) + ". " : ""}Fale com a loja.</p>` : `<div class="progresso"><i style="width:${(atual + 1) / passos.length * 100}%"></i></div>`}
     </div>
     ${cancelado ? "" : `<div class="cartao"><ol class="linha-tempo">${passos.map(([, texto], i) =>
@@ -57,10 +80,11 @@ function desenhar(){
       <p>📍 ${esc(d.endereco)}</p><p>💳 ${esc(d.pagamento)}</p>
     </div>
     <div class="cartao">
-      ${(d.itens || []).map(it => `<div class="linha-valor"><span>${Number(it.qtd)}× ${esc(it.nome)}</span><span>${reais(it.preco * it.qtd)}</span></div>`).join("")}
+      ${(d.itens || []).map(it => `<div class="linha-valor"><span>${Number(it.qtd)}× ${esc(it.nome)}${it.obs ? `<small class="obs-linha">📝 ${esc(it.obs)}</small>` : ""}</span><span>${reais(it.preco * it.qtd)}</span></div>`).join("")}
       ${d.taxaEntrega ? `<div class="linha-valor"><span>Entrega</span><span>${reais(d.taxaEntrega)}</span></div>` : ""}
       <div class="linha-valor total"><span>Total</span><span>${reais(d.total)}</span></div>
     </div>` : ""}`;
+  desenharBarra();
 }
 
 // cada pedido concluído vale um ponto do cartão fidelidade (guardado neste celular)
@@ -106,3 +130,5 @@ if (pedido){
   if (venceu()) encerrar();
   else { desenhar(); escutar(); }
 }
+
+barra.addEventListener("click", () => document.querySelector('[data-ir="pedidos"]')?.click());

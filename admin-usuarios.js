@@ -4,7 +4,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { FUNCOES, emailDoPin } from "./acesso.js";
+import { FUNCOES, emailDoPin } from "./acesso.js?v=3";
 import { esc } from "./entrega.js";
 
 const el = id => document.getElementById(id);

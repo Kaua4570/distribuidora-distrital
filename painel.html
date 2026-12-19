@@ -12,7 +12,7 @@
 <body class="equipe">
 <section class="pin-tela" id="tela-login" hidden></section>
 <script type="module">
-  import { exigirAcesso, FUNCOES } from "./acesso.js";
+  import { exigirAcesso, FUNCOES } from "./acesso.js?v=3";
   // um só endereço para a equipe: o PIN decide a área
   exigirAcesso(Object.keys(FUNCOES), funcao => location.replace(FUNCOES[funcao].pagina));
 </script>

@@ -2,7 +2,7 @@
 import { db, COL_PEDIDOS } from "./firebase-config.js";
 import { collection, query, orderBy, limit, onSnapshot, updateDoc, doc }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { exigirAcesso, sair } from "./acesso.js";
+import { exigirAcesso, sair } from "./acesso.js?v=3";
 import { auth } from "./firebase-config.js";
 
 export const el = id => document.getElementById(id);
@@ -38,7 +38,12 @@ export const hora = p => (p.criadoEm?.toDate?.() || new Date()).toLocaleTimeStri
 export function iniciar(funcao, desenhar, novos){
   el("btn-sair").addEventListener("click", sair);
   // o administrador só vê esta tela se abrir pelo botão do painel (?ver=1); com o PIN dele a entrada leva ao painel
-  exigirAcesso(location.search.includes("ver=1") ? [funcao, "admin"] : [funcao], () => {
+  exigirAcesso(location.search.includes("ver=1") ? [funcao, "admin"] : [funcao], (quem) => {
+    if (quem === "admin"){
+      const voltar = document.createElement("a");
+      voltar.href = "admin.html"; voltar.className = "voltar"; voltar.textContent = "← Painel";
+      el("btn-sair").before(voltar);
+    }
     window.meuId = auth.currentUser?.uid;
     el("app").hidden = false;
     let conhecidos = null;

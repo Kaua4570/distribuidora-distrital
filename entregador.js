@@ -1,6 +1,6 @@
 // Tela do entregador: o "+" puxa o pedido pelo número; a rota fica só com os pedidos dele.
 import { esc } from "./entrega.js";
-import { iniciar, atualizar, el, hora, avisar } from "./equipe.js";
+import { iniciar, atualizar, el, hora, avisar } from "./equipe.js?v=3";
 
 const real = v => (Number(v) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const entregas = lista => lista.filter(p => p.tipoEntrega === "Entrega");
@@ -17,7 +17,7 @@ function cartao(p){
     <div class="oc" data-id="${esc(p.id)}">
       <div class="h"><span>#${esc(p.numeroPedido)} · ${esc(p.cliente)}</span><span class="tag ${p.prontoEm ? "" : "warn"}">${p.prontoEm ? "Pronto" : "Em preparo"}</span></div>
       <div class="m">📍 ${esc(p.endereco)}${p.distanciaKm ? ` · ${Number(p.distanciaKm).toFixed(1)} km` : ""}</div>
-      ${(p.itens || []).map(i => `<div class="it2">${esc(i.qtd)}x ${esc(i.nome)}</div>`).join("")}
+      ${(p.itens || []).map(i => `<div class="it2">${esc(i.qtd)}x ${esc(i.nome)}</div>${i.obs ? `<div class="obs-it">📝 ${esc(i.obs)}</div>` : ""}`).join("")}
       ${p.pagamento === "Dinheiro" ? `<div class="m aten">💰 ${p.troco ? "Troco para " + esc(p.troco) : "Não precisa de troco"}</div>` : `<div class="m">${esc(p.pagamento)}</div>`}
       <div class="tot">${real(p.total)}</div>
       <div class="acts">

@@ -10,7 +10,7 @@ import { calcularDistanciaKm, calcularTaxa, esc } from "./entrega.js";
 
 import { montarCopao, lerBebidas } from "./copao.js";
 
-import { acompanharPedido } from "./acompanhar.js";
+import { acompanharPedido } from "./acompanhar.js?v=3";
 
 // ---------------- Estado ----------------
 let configLoja = {};
@@ -22,6 +22,7 @@ let termoBusca = "";
 let catBusca = null;   // categoria escolhida na tela Buscar
 let whatsappLoja = WHATSAPP_LOJA_PADRAO;
 let cupomAplicado = null;  // cupom digitado ou tocado no cartão da tela inicial
+let obsEditando = null;   // chave da linha da sacola cuja observação está sendo escrita
 let ofertaFiltro = null;   // null = todas as ofertas, "levar" = só "leve mais"
 
 // ---------------- Elementos ----------------
@@ -418,7 +419,7 @@ function ligarEventosCards(){
     const produto = produtos.find(p => p.id === caixa.dataset.copao);
     montarCopao(caixa, produto, (preco, detalhes) => {
       const chave = JSON.stringify([produto.id, preco, detalhes]);
-      carrinho[chave] = { produto, preco, qtd: (carrinho[chave]?.qtd || 0) + 1, nome: `${produto.nome} (${detalhes})` };
+      carrinho[chave] = { ...carrinho[chave], produto, preco, qtd: (carrinho[chave]?.qtd || 0) + 1, nome: `${produto.nome} (${detalhes})` };
       atualizarUICarrinho();
       mostrarToast("Copão adicionado à sacola!");
     });
@@ -444,7 +445,7 @@ function alterarQtd(produto, delta){
   const atual = carrinho[produto.id]?.qtd || 0;
   const nova = Math.max(0, atual + delta);
   if (nova === 0) delete carrinho[produto.id];
-  else carrinho[produto.id] = { produto, qtd: nova, preco: precoUnit(produto, nova), nome: produto.nome };
+  else carrinho[produto.id] = { ...carrinho[produto.id], produto, qtd: nova, preco: precoUnit(produto, nova), nome: produto.nome };
 
   renderProdutos();
   atualizarUICarrinho();
@@ -494,7 +495,7 @@ document.getElementById("opcoes-adicionar").addEventListener("click", () => {
   const preco = Number(marcado.value);
   const chave = JSON.stringify([produto.id, preco, obs]);
   carrinho[chave] = {
-    produto, preco,
+    ...carrinho[chave], produto, preco,
     qtd: (carrinho[chave]?.qtd || 0) + qtd,
     nome: `${produto.nome} ${formatarReal(preco)} (${obs})`
   };
@@ -563,7 +564,7 @@ function atualizarUICarrinho(){
     return;
   }
 
-  elListaItensCarrinho.innerHTML = Object.entries(carrinho).map(([chave, {produto, qtd, preco, nome}], i) => `
+  elListaItensCarrinho.innerHTML = Object.entries(carrinho).map(([chave, {produto, qtd, preco, nome, obs}], i) => `
     <div class="item-carrinho" data-i="${i}">
       <img class="item-carrinho-foto" src="${produto.imagemUrl || ""}" alt="" onerror="this.style.opacity='0.3'">
       <div class="item-carrinho-info">
@@ -576,6 +577,10 @@ function atualizarUICarrinho(){
         <button data-acao="mais">+</button>
       </div>
       <button class="item-carrinho-remover" data-acao="remover">remover</button>
+      <div class="item-obs">${chave === obsEditando
+        ? `<div class="obs-edit"><input type="text" maxlength="120" value="${esc(obs || "")}" placeholder="Ex: sem gelo, bem gelada, troca o sabor"><button type="button" data-acao="obs-ok">OK</button></div>`
+        : obs ? `<span class="obs-texto">📝 ${esc(obs)}</span><button type="button" class="obs-btn" data-acao="obs">Editar observação</button>`
+              : `<button type="button" class="obs-btn" data-acao="obs">＋ Observação</button>`}</div>
     </div>
   `).join("");
 
@@ -585,6 +590,15 @@ function atualizarUICarrinho(){
     el.querySelector('[data-acao="mais"]').addEventListener("click", () => mudarItem(chave, 1));
     el.querySelector('[data-acao="menos"]').addEventListener("click", () => mudarItem(chave, -1));
     el.querySelector('[data-acao="remover"]').addEventListener("click", () => mudarItem(chave, -carrinho[chave].qtd));
+    el.querySelector('[data-acao="obs"]')?.addEventListener("click", () => { obsEditando = chave; atualizarUICarrinho(); });
+    const campoObs = el.querySelector(".obs-edit input");
+    if (campoObs){
+      const fechar = () => { if (obsEditando !== chave) return; obsEditando = null; atualizarUICarrinho(); };
+      campoObs.addEventListener("input", () => { carrinho[chave].obs = campoObs.value.replace(/[<>]/g, "").slice(0, 120); });
+      campoObs.addEventListener("keydown", (e) => { if (e.key === "Enter"){ e.preventDefault(); fechar(); } });
+      el.querySelector('[data-acao="obs-ok"]').addEventListener("click", fechar);
+      campoObs.focus(); campoObs.setSelectionRange(campoObs.value.length, campoObs.value.length);
+    }
   });
 }
 
@@ -830,7 +844,8 @@ campo("form-checkout").addEventListener("submit", async (e) => {
     return mostrarToast(faltaPedidoMinimo(), true);
   }
 
-  const itens = Object.values(carrinho).map(({produto, qtd, preco, nome}) => ({ produtoId: produto.id, nome, preco, qtd }));
+  const itens = Object.values(carrinho).map(({produto, qtd, preco, nome, obs}) =>
+    ({ produtoId: produto.id, nome, preco, qtd, ...(obs?.trim() ? { obs: obs.trim() } : {}) }));
   const taxa = dados?.taxa || 0;
 
   const btn = campo("btn-enviar-pedido");
@@ -879,6 +894,7 @@ campo("form-checkout").addEventListener("submit", async (e) => {
     if (campo(id).value.trim()) guardarPerfil(id, campo(id).value.trim()); // retirada não apaga o endereço salvo
   });
   carrinho = {};
+  obsEditando = null;
   cupomAplicado = null;
   document.getElementById("cupom-input").value = "";
   localizacaoCliente = null;
@@ -907,7 +923,7 @@ function linkWhatsApp(p){
     p.localizacao ? `*Mapa:* https://www.google.com/maps/dir/?api=1&destination=${p.localizacao.lat},${p.localizacao.lng}` : "",
     `*Pagamento:* ${p.pagamento}${p.troco ? ` (troco para ${p.troco})` : ""}`,
     `*ITENS:*`,
-    ...p.itens.map(it => `- ${it.qtd}x ${it.nome} (${formatarReal(it.preco * it.qtd)})`),
+    ...p.itens.map(it => `- ${it.qtd}x ${it.nome} (${formatarReal(it.preco * it.qtd)})${it.obs ? `\n   ↳ obs: ${it.obs}` : ""}`),
     p.cupom ? `*Cupom ${p.cupom}:* -${formatarReal(p.desconto)}` : "",
     p.tipoEntrega === "Entrega" ? `*Taxa de entrega:* ${p.taxaEntrega ? formatarReal(p.taxaEntrega) : "grátis"}` : "",
     `*TOTAL: ${formatarReal(p.total)}*`,

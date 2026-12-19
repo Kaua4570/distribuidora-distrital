@@ -87,7 +87,7 @@ export function exigirAcesso(permitidas, aoEntrar){
   desenhar();
 
   onAuthStateChanged(auth, async user => {
-    if (!user){ if (entrou) location.reload(); else tela.hidden = false; return; }
+    if (!user){ if (entrou){ if (!saindo) location.reload(); } else tela.hidden = false; return; }
     const funcao = await funcaoDe(user);
     if (!funcao || !permitidas.includes(funcao)){
       if (funcao) location.replace(FUNCOES[funcao].pagina);
@@ -101,4 +101,10 @@ export function exigirAcesso(permitidas, aoEntrar){
   });
 }
 
-export const sair = () => signOut(auth);
+let saindo = false;
+// Sair volta para a entrada única da equipe (painel.html): lá o PIN leva cada pessoa à sua área
+export const sair = async () => {
+  saindo = true;
+  try{ await signOut(auth); } catch(e){ console.error(e); }
+  location.replace("painel.html");
+};

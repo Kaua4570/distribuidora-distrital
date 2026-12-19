@@ -41,3 +41,6 @@ body.equipe{ --bg:#121212; --surf:#1f1f1e; --sunk:#1a1a19; --line:#333331; --tex
 .principal{ padding:14px 20px; border:none; border-radius:14px; background:var(--gold); color:#171204; font:inherit; font-weight:800; }
 .aviso{ position:fixed; left:16px; right:16px; bottom:16px; z-index:250; padding:12px; border-radius:12px; background:#2a2a28; color:#fff; text-align:center; opacity:0; pointer-events:none; transition:opacity .2s; }
 .aviso.mostrar{ opacity:1; }
+
+.equipe header .voltar{ margin-left:auto; padding:10px 16px; border:1px solid var(--gold,#d4af37); border-radius:999px; background:rgba(212,175,55,.14); color:#ffc107; font-weight:800; text-decoration:none; }
+.oc .obs-it{ margin:-2px 0 8px 14px; color:#ffc107; font-weight:800; font-size:1.05rem; }

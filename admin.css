@@ -96,3 +96,5 @@ body.dono{ --bg:#121212; --bg-elevated:#1f1f1e; --bg-card:#1f1f1e; --bg-input:#2
 
 .dono input[type=time]{ width:100%; padding:10px; border-radius:10px; border:1px solid var(--border-subtle); background:var(--bg-input); color:var(--text); font-family:inherit; color-scheme:dark; }
 .dono input[type=date]{ color-scheme:dark; }
+
+.obs-adm{ display:block; margin-top:2px; color:#ffc107; font-weight:700; font-size:.8rem; }

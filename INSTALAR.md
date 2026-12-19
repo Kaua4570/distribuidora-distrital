@@ -44,3 +44,10 @@ Se algo der "sem acesso", confira se os e-mails estão escritos exatamente como 
 3. **Ajustes → Cupons:** crie códigos (porcentagem ou reais, com pedido mínimo). O primeiro cupom ativo aparece em destaque na tela inicial.
 4. **Cardápio → produto:** "Preço antigo" mostra o preço riscado e o selo de desconto; "Levando a partir de" + "Preço cada" cria o "leve mais, pague menos". Produtos assim entram na seção **Em oferta** e nos balões Ofertas e Leve mais.
 5. Com a loja **fechada** (botão Loja ou horário), o cliente vê o cardápio, mas não consegue finalizar o pedido.
+
+## Nesta versão
+
+- **Sair** em qualquer tela da equipe leva ao `painel.html`; o administrador que abre a cozinha ou a entrega pelo painel tem o botão **← Painel**.
+- Animações do pedido (recebido, preparando, pronto, saiu, entregue) e a barra **Pedido em andamento** nas telas Início e Buscar.
+- **Observação por item** na sacola; aparece no WhatsApp, na cozinha, na entrega e no painel.
+- Se o site parecer o antigo depois de enviar os arquivos, feche e abra o navegador (os endereços dos scripts mudaram para `?v=3` para forçar a atualização).
