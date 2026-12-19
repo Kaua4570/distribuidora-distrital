@@ -300,3 +300,8 @@ body.cliente.com-sacola{ padding-bottom:calc(var(--barra) + 86px); }
 .obs-edit button{ padding:0 16px; border:none; border-radius:10px; background:var(--gold); color:#171204; font-weight:800; }
 .obs-linha{ display:block; margin-top:2px; color:var(--text-muted); font-size:.78rem; font-weight:600; }
 .cat-circulos i b{ line-height:1.5; font-size:.7rem; }
+
+/* fotos das ofertas: preenchem o quadro inteiro, sem bordas brancas sobrando */
+.oferta-destaque .of-foto{ flex:0 0 42%; width:42%; min-height:0; height:auto; align-self:stretch; padding:0; object-fit:cover; background:#111; }
+.of-foto-caixa{ background:#111; overflow:hidden; }
+.oferta-card .of-foto{ padding:0; object-fit:cover; }
